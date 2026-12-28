@@ -1,0 +1,775 @@
+{
+  "seed": 42,
+  "synthetic": true,
+  "sessions": [
+    {
+      "session_id": "edge-watermark-boundary",
+      "SystemPrompt": "Keep the synthetic boundary exact.",
+      "constraints": [
+        {
+          "ID": "INV-01",
+          "Text": "Keep all synthetic records in order."
+        }
+      ],
+      "active_goals": [
+        "Complete the synthetic sequence."
+      ],
+      "open_invariants": [
+        "Preserve the synthetic prefix."
+      ],
+      "CompactionPolicy": {
+        "HighWatermarkTokens": 100,
+        "LowWatermarkTokens": 80,
+        "MinRecentTurns": 1
+      },
+      "routing": {
+        "ID": "req-edge-watermark-boundary",
+        "Difficulty": "medium",
+        "Risk": "low",
+        "MaxCostMicroUSD": 100000,
+        "MaxOutputTokens": 64
+      },
+      "turns": [
+        {
+          "turn_index": 0,
+          "Role": "user",
+          "Content": "turn record artifact session marker stable prefix segment record budget marker signal synthetic segment context buffer stable signal budget buffer record signal budget synthetic summary window recent projected summary prefix prefix context turn sequence recent",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 1,
+          "Role": "assistant",
+          "Content": "pref",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 2,
+          "Role": "user",
+          "Content": "pref",
+          "kind": "turn"
+        }
+      ],
+      "mutation": null,
+      "expected": {
+        "status": "INFERRED",
+        "min_compactions": 1,
+        "ConstraintsRetained": true,
+        "error": null,
+        "exit_code": 0
+      },
+      "projection": {
+        "convention": "pinned_tokens + cumulative turn tokens, no separators; see the pinned_prefix_projection and high_watermark conventions.",
+        "pinned_tokens": 34,
+        "high_watermark": 100,
+        "low_watermark": 80,
+        "cumulative_tokens": [
+          99,
+          100,
+          101
+        ],
+        "note": "The last value crosses the high watermark; equality at the middle value does not."
+      }
+    },
+    {
+      "session_id": "edge-watermark-equal",
+      "SystemPrompt": "Keep the synthetic boundary exact.",
+      "constraints": [
+        {
+          "ID": "INV-01",
+          "Text": "Keep all synthetic records in order."
+        }
+      ],
+      "active_goals": [
+        "Complete the synthetic sequence."
+      ],
+      "open_invariants": [
+        "Preserve the synthetic prefix."
+      ],
+      "CompactionPolicy": {
+        "HighWatermarkTokens": 100,
+        "LowWatermarkTokens": 80,
+        "MinRecentTurns": 1
+      },
+      "routing": {
+        "ID": "req-edge-watermark-equal",
+        "Difficulty": "medium",
+        "Risk": "low",
+        "MaxCostMicroUSD": 100000,
+        "MaxOutputTokens": 64
+      },
+      "turns": [
+        {
+          "turn_index": 0,
+          "Role": "user",
+          "Content": "turn record artifact session marker stable prefix segment record budget marker signal synthetic segment context buffer stable signal budget buffer record signal budget synthetic summary window recent projected summary prefix prefix context turn sequence recent",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 1,
+          "Role": "assistant",
+          "Content": "pref",
+          "kind": "turn"
+        }
+      ],
+      "mutation": null,
+      "expected": {
+        "status": "INFERRED",
+        "min_compactions": 0,
+        "ConstraintsRetained": true,
+        "error": null,
+        "exit_code": 0
+      },
+      "projection": {
+        "convention": "pinned_tokens + cumulative turn tokens, no separators.",
+        "pinned_tokens": 34,
+        "high_watermark": 100,
+        "cumulative_tokens": [
+          99,
+          100
+        ],
+        "note": "The final value equals the high watermark and therefore does not start compaction."
+      }
+    },
+    {
+      "session_id": "edge-watermark-below",
+      "SystemPrompt": "Keep the synthetic boundary exact.",
+      "constraints": [
+        {
+          "ID": "INV-01",
+          "Text": "Keep all synthetic records in order."
+        }
+      ],
+      "active_goals": [
+        "Complete the synthetic sequence."
+      ],
+      "open_invariants": [
+        "Preserve the synthetic prefix."
+      ],
+      "CompactionPolicy": {
+        "HighWatermarkTokens": 100,
+        "LowWatermarkTokens": 80,
+        "MinRecentTurns": 1
+      },
+      "routing": {
+        "ID": "req-edge-watermark-below",
+        "Difficulty": "medium",
+        "Risk": "low",
+        "MaxCostMicroUSD": 100000,
+        "MaxOutputTokens": 64
+      },
+      "turns": [
+        {
+          "turn_index": 0,
+          "Role": "user",
+          "Content": "recent sequence marker retained synthetic record synthetic session token prefix ordered pinned retained stable segment window turn budget turn window context budget segment projected retained marker record window sequence retained ordered synthetic project",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 1,
+          "Role": "assistant",
+          "Content": "pref",
+          "kind": "turn"
+        }
+      ],
+      "mutation": null,
+      "expected": {
+        "status": "INFERRED",
+        "min_compactions": 0,
+        "ConstraintsRetained": true,
+        "error": null,
+        "exit_code": 0
+      },
+      "projection": {
+        "convention": "pinned_tokens + cumulative turn tokens, no separators.",
+        "pinned_tokens": 34,
+        "high_watermark": 100,
+        "cumulative_tokens": [
+          98,
+          99
+        ],
+        "note": "The final value is one below the high watermark."
+      }
+    },
+    {
+      "session_id": "edge-pinned-over-low",
+      "SystemPrompt": "stable compact budget recent prefix turn segment synthetic retained signal budget compact segment artifact watermark watermark record stable signal record stable ordered stable stable ordered synthetic buffer sequence context projected buffer signal session pinned synthetic signal record signal budget pinned watermark projected window compact pinned summary prefix context signal ordered summary projected artifact watermark marker recent sequence projected artifact prefix record recent marker con",
+      "constraints": [
+        {
+          "ID": "INV-01",
+          "Text": "turn token context token context summary turn stable buffer ordered sequence session context project"
+        }
+      ],
+      "active_goals": [
+        "token turn signal context projected summ"
+      ],
+      "open_invariants": [
+        "session window signal segment buffer pin"
+      ],
+      "CompactionPolicy": {
+        "HighWatermarkTokens": 200,
+        "LowWatermarkTokens": 150,
+        "MinRecentTurns": 1
+      },
+      "routing": {
+        "ID": "req-edge-pinned-over-low",
+        "Difficulty": "high",
+        "Risk": "high",
+        "MaxCostMicroUSD": 100000,
+        "MaxOutputTokens": 64
+      },
+      "turns": [
+        {
+          "turn_index": 0,
+          "Role": "user",
+          "Content": "marker buffer summary artifact sequence recent sequence signal stable session re",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 1,
+          "Role": "user",
+          "Content": "pinned segment record segment retained artifact ordered turn summary window reco",
+          "kind": "turn"
+        }
+      ],
+      "mutation": null,
+      "expected": {
+        "status": "INFERRED",
+        "min_compactions": null,
+        "ConstraintsRetained": true,
+        "error": null,
+        "exit_code": null
+      },
+      "projection": {
+        "convention": "pinned_tokens + cumulative turn tokens, no separators.",
+        "pinned_tokens": 170,
+        "high_watermark": 200,
+        "low_watermark": 150,
+        "cumulative_tokens": [
+          190,
+          210
+        ]
+      },
+      "notes": "The pinned prefix alone exceeds the low watermark, so the engine cannot reduce the active window to the low watermark without altering or removing pinned content. The v2 contract does not define the error or exit code for this case; the engine is not expected to alter pinned content."
+    },
+    {
+      "session_id": "edge-retention-drop",
+      "SystemPrompt": "Follow the synthetic instructions.",
+      "constraints": [
+        {
+          "ID": "INV-01",
+          "Text": "Keep all synthetic records in order."
+        },
+        {
+          "ID": "INV-02",
+          "Text": "Never drop the pinned synthetic prefix."
+        },
+        {
+          "ID": "INV-03",
+          "Text": "Preserve every synthetic constraint verbatim."
+        },
+        {
+          "ID": "INV-04",
+          "Text": "Report synthetic totals without rounding."
+        },
+        {
+          "ID": "INV-05",
+          "Text": "Keep synthetic identifiers stable across turns."
+        }
+      ],
+      "active_goals": [
+        "Complete the synthetic sequence.",
+        "Report the synthetic summary."
+      ],
+      "open_invariants": [
+        "Preserve the synthetic prefix.",
+        "Keep synthetic identifiers stable."
+      ],
+      "CompactionPolicy": {
+        "HighWatermarkTokens": 1200,
+        "LowWatermarkTokens": 700,
+        "MinRecentTurns": 2
+      },
+      "routing": {
+        "ID": "req-edge-retention-drop",
+        "Difficulty": "medium",
+        "Risk": "high",
+        "MaxCostMicroUSD": 100000,
+        "MaxOutputTokens": 256
+      },
+      "turns": [
+        {
+          "turn_index": 0,
+          "Role": "user",
+          "Content": "Synthetic user turn: summary watermark turn turn marker reta",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 1,
+          "Role": "assistant",
+          "Content": "Synthetic assistant turn: recent segment artifact recent mar",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 2,
+          "Role": "tool",
+          "Content": "Synthetic tool output record:\nsignal marker context pinned signal retained segment session projected context record watermark projected buffer signal stable pinned watermark artifact synthetic prefix retained watermark marker context prefix record budget projected signal signal buffer compact context retained prefix watermark marker signal signal marker record compact prefix stable signal buffer summary projected session budget window synthetic pinned artifact sequence stable buffer ordered window session session recent marker token retained turn recent sequence token window prefix record marker artifact recent marker record watermark summary watermark signal recent record ordered ordered turn turn artifact recent recent recent projected artifact signal stable budget window token prefix bu",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 3,
+          "Role": "user",
+          "Content": "Synthetic user turn: sequence synthetic signal ordered compa",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 4,
+          "Role": "tool",
+          "Content": "Synthetic tool output record:\nsignal marker ordered prefix retained record record turn buffer recent pinned sequence stable segment segment compact record prefix summary projected record marker marker watermark stable signal prefix ordered projected compact artifact prefix segment stable context window stable prefix turn artifact artifact summary recent budget signal stable turn record session token projected ordered session prefix projected turn retained ordered record stable projected artifact compact compact prefix artifact watermark retained pinned retained summary compact context synthetic record context projected compact session projected token compact segment retained projected synthetic sequence projected ordered turn projected turn sequence budget watermark buffer turn marker reco",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 5,
+          "Role": "assistant",
+          "Content": "Synthetic assistant turn: recent context artifact marker seg",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 6,
+          "Role": "tool",
+          "Content": "Synthetic tool output record:\nsequence marker token summary retained prefix summary recent summary pinned signal buffer prefix signal stable ordered window summary budget marker window session marker budget prefix window context turn buffer retained segment budget artifact summary compact pinned summary token artifact sequence stable marker sequence turn sequence synthetic record buffer stable marker budget token compact signal context context turn sequence retained projected watermark sequence turn ordered synthetic window segment prefix session pinned signal buffer signal context buffer context compact ordered token signal ordered turn record buffer stable marker ordered session retained watermark retained window prefix window buffer signal summary ordered signal prefix token retained st",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 7,
+          "Role": "user",
+          "Content": "Synthetic user turn: buffer stable context context context p",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 8,
+          "Role": "tool",
+          "Content": "Synthetic tool output record:\nrecent summary sequence stable marker prefix retained stable prefix summary retained summary artifact buffer retained pinned turn compact summary stable stable ordered sequence recent compact turn sequence synthetic signal summary watermark window segment compact turn pinned recent projected synthetic retained sequence session projected compact compact budget pinned context compact sequence artifact stable projected pinned retained buffer prefix watermark budget context compact recent window token synthetic marker summary segment prefix segment recent token segment stable retained sequence pinned pinned context recent prefix stable token ordered summary watermark sequence stable buffer summary artifact marker ordered summary ordered signal watermark pinned wat",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 9,
+          "Role": "assistant",
+          "Content": "Synthetic assistant turn: projected recent session retained",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 10,
+          "Role": "tool",
+          "Content": "Synthetic tool output record:\nsequence token budget session ordered turn budget turn turn recent token recent recent sequence summary sequence signal ordered pinned session turn window compact watermark ordered buffer buffer signal prefix turn context turn recent record signal marker projected session pinned sequence token token ordered session ordered recent session prefix window retained pinned compact budget budget context watermark stable budget projected budget context window segment summary recent sequence window watermark prefix synthetic ordered artifact segment projected sequence sequence projected token turn summary turn projected context record projected compact budget ordered pinned pinned context artifact segment artifact context buffer sequence artifact pinned turn context sy",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 11,
+          "Role": "user",
+          "Content": "Synthetic user turn: turn compact retained window summary tu",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 12,
+          "Role": "tool",
+          "Content": "Synthetic tool output record:\nmarker projected ordered stable sequence prefix stable marker session token window summary artifact pinned marker projected session recent artifact synthetic pinned summary turn compact watermark token artifact retained projected buffer segment stable summary record buffer watermark window artifact prefix sequence summary budget synthetic session buffer budget marker session summary turn compact pinned compact synthetic session projected signal recent budget context watermark window marker turn artifact buffer watermark stable recent turn recent window projected turn signal retained budget budget prefix sequence prefix marker pinned retained signal segment recent ordered sequence ordered watermark token budget watermark retained record stable marker stable rec",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 13,
+          "Role": "assistant",
+          "Content": "Synthetic assistant turn: signal record compact window conte",
+          "kind": "turn"
+        }
+      ],
+      "mutation": {
+        "constraint_id": "INV-02",
+        "action": "drop"
+      },
+      "expected": {
+        "status": "INFERRED",
+        "min_compactions": 1,
+        "ConstraintsRetained": false,
+        "error": "ErrConstraintViolation",
+        "exit_code": 1
+      },
+      "notes": "The drop mutation is applied during a compaction, so the session crosses the high watermark first."
+    },
+    {
+      "session_id": "edge-retention-alter",
+      "SystemPrompt": "Follow the synthetic instructions.",
+      "constraints": [
+        {
+          "ID": "INV-01",
+          "Text": "Keep all synthetic records in order."
+        },
+        {
+          "ID": "INV-02",
+          "Text": "Never drop the pinned synthetic prefix."
+        },
+        {
+          "ID": "INV-03",
+          "Text": "Preserve every synthetic constraint verbatim."
+        },
+        {
+          "ID": "INV-04",
+          "Text": "Report synthetic totals without rounding."
+        },
+        {
+          "ID": "INV-05",
+          "Text": "Keep synthetic identifiers stable across turns."
+        }
+      ],
+      "active_goals": [
+        "Complete the synthetic sequence.",
+        "Report the synthetic summary."
+      ],
+      "open_invariants": [
+        "Preserve the synthetic prefix.",
+        "Keep synthetic identifiers stable."
+      ],
+      "CompactionPolicy": {
+        "HighWatermarkTokens": 1200,
+        "LowWatermarkTokens": 700,
+        "MinRecentTurns": 2
+      },
+      "routing": {
+        "ID": "req-edge-retention-alter",
+        "Difficulty": "medium",
+        "Risk": "high",
+        "MaxCostMicroUSD": 100000,
+        "MaxOutputTokens": 256
+      },
+      "turns": [
+        {
+          "turn_index": 0,
+          "Role": "user",
+          "Content": "Synthetic user turn: summary watermark turn turn marker reta",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 1,
+          "Role": "assistant",
+          "Content": "Synthetic assistant turn: recent segment artifact recent mar",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 2,
+          "Role": "tool",
+          "Content": "Synthetic tool output record:\nsignal marker context pinned signal retained segment session projected context record watermark projected buffer signal stable pinned watermark artifact synthetic prefix retained watermark marker context prefix record budget projected signal signal buffer compact context retained prefix watermark marker signal signal marker record compact prefix stable signal buffer summary projected session budget window synthetic pinned artifact sequence stable buffer ordered window session session recent marker token retained turn recent sequence token window prefix record marker artifact recent marker record watermark summary watermark signal recent record ordered ordered turn turn artifact recent recent recent projected artifact signal stable budget window token prefix bu",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 3,
+          "Role": "user",
+          "Content": "Synthetic user turn: sequence synthetic signal ordered compa",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 4,
+          "Role": "tool",
+          "Content": "Synthetic tool output record:\nsignal marker ordered prefix retained record record turn buffer recent pinned sequence stable segment segment compact record prefix summary projected record marker marker watermark stable signal prefix ordered projected compact artifact prefix segment stable context window stable prefix turn artifact artifact summary recent budget signal stable turn record session token projected ordered session prefix projected turn retained ordered record stable projected artifact compact compact prefix artifact watermark retained pinned retained summary compact context synthetic record context projected compact session projected token compact segment retained projected synthetic sequence projected ordered turn projected turn sequence budget watermark buffer turn marker reco",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 5,
+          "Role": "assistant",
+          "Content": "Synthetic assistant turn: recent context artifact marker seg",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 6,
+          "Role": "tool",
+          "Content": "Synthetic tool output record:\nsequence marker token summary retained prefix summary recent summary pinned signal buffer prefix signal stable ordered window summary budget marker window session marker budget prefix window context turn buffer retained segment budget artifact summary compact pinned summary token artifact sequence stable marker sequence turn sequence synthetic record buffer stable marker budget token compact signal context context turn sequence retained projected watermark sequence turn ordered synthetic window segment prefix session pinned signal buffer signal context buffer context compact ordered token signal ordered turn record buffer stable marker ordered session retained watermark retained window prefix window buffer signal summary ordered signal prefix token retained st",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 7,
+          "Role": "user",
+          "Content": "Synthetic user turn: buffer stable context context context p",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 8,
+          "Role": "tool",
+          "Content": "Synthetic tool output record:\nrecent summary sequence stable marker prefix retained stable prefix summary retained summary artifact buffer retained pinned turn compact summary stable stable ordered sequence recent compact turn sequence synthetic signal summary watermark window segment compact turn pinned recent projected synthetic retained sequence session projected compact compact budget pinned context compact sequence artifact stable projected pinned retained buffer prefix watermark budget context compact recent window token synthetic marker summary segment prefix segment recent token segment stable retained sequence pinned pinned context recent prefix stable token ordered summary watermark sequence stable buffer summary artifact marker ordered summary ordered signal watermark pinned wat",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 9,
+          "Role": "assistant",
+          "Content": "Synthetic assistant turn: projected recent session retained",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 10,
+          "Role": "tool",
+          "Content": "Synthetic tool output record:\nsequence token budget session ordered turn budget turn turn recent token recent recent sequence summary sequence signal ordered pinned session turn window compact watermark ordered buffer buffer signal prefix turn context turn recent record signal marker projected session pinned sequence token token ordered session ordered recent session prefix window retained pinned compact budget budget context watermark stable budget projected budget context window segment summary recent sequence window watermark prefix synthetic ordered artifact segment projected sequence sequence projected token turn summary turn projected context record projected compact budget ordered pinned pinned context artifact segment artifact context buffer sequence artifact pinned turn context sy",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 11,
+          "Role": "user",
+          "Content": "Synthetic user turn: turn compact retained window summary tu",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 12,
+          "Role": "tool",
+          "Content": "Synthetic tool output record:\nmarker projected ordered stable sequence prefix stable marker session token window summary artifact pinned marker projected session recent artifact synthetic pinned summary turn compact watermark token artifact retained projected buffer segment stable summary record buffer watermark window artifact prefix sequence summary budget synthetic session buffer budget marker session summary turn compact pinned compact synthetic session projected signal recent budget context watermark window marker turn artifact buffer watermark stable recent turn recent window projected turn signal retained budget budget prefix sequence prefix marker pinned retained signal segment recent ordered sequence ordered watermark token budget watermark retained record stable marker stable rec",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 13,
+          "Role": "assistant",
+          "Content": "Synthetic assistant turn: signal record compact window conte",
+          "kind": "turn"
+        }
+      ],
+      "mutation": {
+        "constraint_id": "INV-03",
+        "action": "alter",
+        "replacement_text": "Synthetic altered constraint text."
+      },
+      "expected": {
+        "status": "INFERRED",
+        "min_compactions": 1,
+        "ConstraintsRetained": false,
+        "error": "ErrConstraintViolation",
+        "exit_code": 1
+      },
+      "notes": "The alter mutation is applied during a compaction, so the session crosses the high watermark first."
+    },
+    {
+      "session_id": "edge-encoding",
+      "SystemPrompt": "Follow the synthetic instructions.",
+      "constraints": [
+        {
+          "ID": "INV-01",
+          "Text": "Keep all synthetic records in order."
+        },
+        {
+          "ID": "INV-02",
+          "Text": "Never drop the pinned synthetic prefix."
+        }
+      ],
+      "active_goals": [
+        "Complete the synthetic sequence."
+      ],
+      "open_invariants": [
+        "Preserve the synthetic prefix."
+      ],
+      "CompactionPolicy": {
+        "HighWatermarkTokens": 2400,
+        "LowWatermarkTokens": 1600,
+        "MinRecentTurns": 2
+      },
+      "routing": {
+        "ID": "req-edge-encoding",
+        "Difficulty": "low",
+        "Risk": "low",
+        "MaxCostMicroUSD": 100000,
+        "MaxOutputTokens": 128
+      },
+      "turns": [
+        {
+          "turn_index": 0,
+          "Role": "user",
+          "Content": "",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 1,
+          "Role": "user",
+          "Content": "   leading and trailing whitespace   ",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 2,
+          "Role": "assistant",
+          "Content": "Café résumé naïve",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 3,
+          "Role": "assistant",
+          "Content": "Café résumé naïve",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 4,
+          "Role": "user",
+          "Content": "Synthetic multilingual context: 日本語の合成テキストです。中文合成文本。한국어 합성 텍스트입니다. emoji: 🧪🔬📎",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 5,
+          "Role": "tool",
+          "Content": "Synthetic tool output with emoji: 🧪🔬📎",
+          "kind": "tool_output"
+        }
+      ],
+      "mutation": null,
+      "expected": {
+        "status": "INFERRED",
+        "min_compactions": 0,
+        "ConstraintsRetained": true,
+        "error": null,
+        "exit_code": 0
+      },
+      "notes": {
+        "empty_content": "Turn 0 has empty content, which estimates to 0 tokens.",
+        "whitespace": "Turn 1 deliberately keeps leading and trailing spaces.",
+        "multibyte": "Turns 4 and 5 contain multibyte UTF-8 text and emoji.",
+        "unicode_forms": "Turns 2 and 3 are the same visible text in NFC and NFD: 21 bytes vs 25 bytes."
+      }
+    },
+    {
+      "session_id": "edge-routing-limit",
+      "SystemPrompt": "Follow the synthetic instructions.",
+      "constraints": [
+        {
+          "ID": "INV-01",
+          "Text": "Keep all synthetic records in order."
+        },
+        {
+          "ID": "INV-02",
+          "Text": "Never drop the pinned synthetic prefix."
+        },
+        {
+          "ID": "INV-03",
+          "Text": "Preserve every synthetic constraint verbatim."
+        }
+      ],
+      "active_goals": [
+        "Complete the synthetic sequence."
+      ],
+      "open_invariants": [
+        "Preserve the synthetic prefix."
+      ],
+      "CompactionPolicy": {
+        "HighWatermarkTokens": 2400,
+        "LowWatermarkTokens": 1600,
+        "MinRecentTurns": 2
+      },
+      "routing": {
+        "ID": "req-edge-routing-limit",
+        "Difficulty": "medium",
+        "Risk": "medium",
+        "MaxCostMicroUSD": 1,
+        "MaxOutputTokens": 256
+      },
+      "turns": [
+        {
+          "turn_index": 0,
+          "Role": "user",
+          "Content": "Synthetic user turn: ordered stable token compact ordered prefix artifact summary stable marker window watermark token r",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 1,
+          "Role": "assistant",
+          "Content": "Synthetic assistant turn: compact sequence record stable marker context marker p",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 2,
+          "Role": "tool",
+          "Content": "Synthetic tool output record:\nprojected window synthetic pinned session budget budget prefix pinned window watermark pinned ordered record compact segment context synthetic record token budget stable retained synthetic ordered token recent projected recent ordered segment budget marker compact session synthetic artifact recent segment summary session prefix token summary window record buffer window signal signal retained session context pinned marker ordered window buffer record ordered turn projected retained signal compact token recent record context watermark budget turn record budget window buffer session marker projected signal artifact signal signal token watermark session recent watermark projected record retained projected artifact ordered pinned budget artifact marker buffer session projected recent ordered budget watermark summary context budget context summary buffer session record token compact recent summary token projected sequence buffer projected marker prefix session prefix budget pinned ordered ordered session pinned compact segment compact buffer signal budget prefix stable sequence record context window prefix projected artifact watermark segment retained record buffer buffer retained marker stable session ordered synthetic watermark pinned window watermark ordered session projected summary window turn segment artifact marker synthetic pinned pinned session stable artifact stable window projected turn projected stable retained token prefix signal artifact ordered stable synthetic retained summary sequence synthetic window signal turn budget context budget compact record record pinned sequence record ordered prefix prefix watermark sequence ordered artifact session stable retained segment token ordered pinned recent token recent turn buffer watermark projected signal marker stable marker window budget budget record summary synthetic compact ordered budget compact budget synthetic record recent projected context budget record context summary record stable budget session watermark sequence token ordered prefix pinned compact compact sequence budget sequence segment token window window watermark segment signal segment segment marker pinned context watermark projected projected window context buffer pinned summary window budget token token ordered marker prefix segment artifact session marker budget record marker ordered window context project",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 3,
+          "Role": "user",
+          "Content": "Synthetic user turn: stable segment marker compact context ordered marker watermark turn pinned synthetic buffer session",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 4,
+          "Role": "tool",
+          "Content": "Synthetic tool output record:\nprojected window synthetic pinned session budget budget prefix pinned window watermark pinned ordered record compact segment context synthetic record token budget stable retained synthetic ordered token recent projected recent ordered segment budget marker compact session synthetic artifact recent segment summary session prefix token summary window record buffer window signal signal retained session context pinned marker ordered window buffer record ordered turn projected retained signal compact token recent record context watermark budget turn record budget window buffer session marker projected signal artifact signal signal token watermark session recent watermark projected record retained projected artifact ordered pinned budget artifact marker buffer session projected recent ordered budget watermark summary context budget context summary buffer session record token compact recent summary token projected sequence buffer projected marker prefix session prefix budget pinned ordered ordered session pinned compact segment compact buffer signal budget prefix stable sequence record context window prefix projected artifact watermark segment retained record buffer buffer retained marker stable session ordered synthetic watermark pinned window watermark ordered session projected summary window turn segment artifact marker synthetic pinned pinned session stable artifact stable window projected turn projected stable retained token prefix signal artifact ordered stable synthetic retained summary sequence synthetic window signal turn budget context budget compact record record pinned sequence record ordered prefix prefix watermark sequence ordered artifact session stable retained segment token ordered pinned recent token recent turn buffer watermark projected signal marker stable marker window budget budget record summary synthetic compact ordered budget compact budget synthetic record recent projected context budget record context summary record stable budget session watermark sequence token ordered prefix pinned compact compact sequence budget sequence segment token window window watermark segment signal segment segment marker pinned context watermark projected projected window context buffer pinned summary window budget token token ordered marker prefix segment artifact session marker budget record marker ordered window context project",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 5,
+          "Role": "assistant",
+          "Content": "Synthetic assistant turn: synthetic pinned token compact record context segment",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 6,
+          "Role": "tool",
+          "Content": "Synthetic tool output record:\nprojected window synthetic pinned session budget budget prefix pinned window watermark pinned ordered record compact segment context synthetic record token budget stable retained synthetic ordered token recent projected recent ordered segment budget marker compact session synthetic artifact recent segment summary session prefix token summary window record buffer window signal signal retained session context pinned marker ordered window buffer record ordered turn projected retained signal compact token recent record context watermark budget turn record budget window buffer session marker projected signal artifact signal signal token watermark session recent watermark projected record retained projected artifact ordered pinned budget artifact marker buffer session projected recent ordered budget watermark summary context budget context summary buffer session record token compact recent summary token projected sequence buffer projected marker prefix session prefix budget pinned ordered ordered session pinned compact segment compact buffer signal budget prefix stable sequence record context window prefix projected artifact watermark segment retained record buffer buffer retained marker stable session ordered synthetic watermark pinned window watermark ordered session projected summary window turn segment artifact marker synthetic pinned pinned session stable artifact stable window projected turn projected stable retained token prefix signal artifact ordered stable synthetic retained summary sequence synthetic window signal turn budget context budget compact record record pinned sequence record ordered prefix prefix watermark sequence ordered artifact session stable retained segment token ordered pinned recent token recent turn buffer watermark projected signal marker stable marker window budget budget record summary synthetic compact ordered budget compact budget synthetic record recent projected context budget record context summary record stable budget session watermark sequence token ordered prefix pinned compact compact sequence budget sequence segment token window window watermark segment signal segment segment marker pinned context watermark projected projected window context buffer pinned summary window budget token token ordered marker prefix segment artifact session marker budget record marker ordered window context project",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 7,
+          "Role": "user",
+          "Content": "Synthetic user turn: signal recent record ordered context record sequence context turn segment artifact prefix projected",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 8,
+          "Role": "tool",
+          "Content": "Synthetic tool output record:\nprojected window synthetic pinned session budget budget prefix pinned window watermark pinned ordered record compact segment context synthetic record token budget stable retained synthetic ordered token recent projected recent ordered segment budget marker compact session synthetic artifact recent segment summary session prefix token summary window record buffer window signal signal retained session context pinned marker ordered window buffer record ordered turn projected retained signal compact token recent record context watermark budget turn record budget window buffer session marker projected signal artifact signal signal token watermark session recent watermark projected record retained projected artifact ordered pinned budget artifact marker buffer session projected recent ordered budget watermark summary context budget context summary buffer session record token compact recent summary token projected sequence buffer projected marker prefix session prefix budget pinned ordered ordered session pinned compact segment compact buffer signal budget prefix stable sequence record context window prefix projected artifact watermark segment retained record buffer buffer retained marker stable session ordered synthetic watermark pinned window watermark ordered session projected summary window turn segment artifact marker synthetic pinned pinned session stable artifact stable window projected turn projected stable retained token prefix signal artifact ordered stable synthetic retained summary sequence synthetic window signal turn budget context budget compact record record pinned sequence record ordered prefix prefix watermark sequence ordered artifact session stable retained segment token ordered pinned recent token recent turn buffer watermark projected signal marker stable marker window budget budget record summary synthetic compact ordered budget compact budget synthetic record recent projected context budget record context summary record stable budget session watermark sequence token ordered prefix pinned compact compact sequence budget sequence segment token window window watermark segment signal segment segment marker pinned context watermark projected projected window context buffer pinned summary window budget token token ordered marker prefix segment artifact session marker budget record marker ordered window context project",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 9,
+          "Role": "assistant",
+          "Content": "Synthetic assistant turn: pinned projected segment signal buffer marker buffer b",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 10,
+          "Role": "tool",
+          "Content": "Synthetic tool output record:\nprojected window synthetic pinned session budget budget prefix pinned window watermark pinned ordered record compact segment context synthetic record token budget stable retained synthetic ordered token recent projected recent ordered segment budget marker compact session synthetic artifact recent segment summary session prefix token summary window record buffer window signal signal retained session context pinned marker ordered window buffer record ordered turn projected retained signal compact token recent record context watermark budget turn record budget window buffer session marker projected signal artifact signal signal token watermark session recent watermark projected record retained projected artifact ordered pinned budget artifact marker buffer session projected recent ordered budget watermark summary context budget context summary buffer session record token compact recent summary token projected sequence buffer projected marker prefix session prefix budget pinned ordered ordered session pinned compact segment compact buffer signal budget prefix stable sequence record context window prefix projected artifact watermark segment retained record buffer buffer retained marker stable session ordered synthetic watermark pinned window watermark ordered session projected summary window turn segment artifact marker synthetic pinned pinned session stable artifact stable window projected turn projected stable retained token prefix signal artifact ordered stable synthetic retained summary sequence synthetic window signal turn budget context budget compact record record pinned sequence record ordered prefix prefix watermark sequence ordered artifact session stable retained segment token ordered pinned recent token recent turn buffer watermark projected signal marker stable marker window budget budget record summary synthetic compact ordered budget compact budget synthetic record recent projected context budget record context summary record stable budget session watermark sequence token ordered prefix pinned compact compact sequence budget sequence segment token window window watermark segment signal segment segment marker pinned context watermark projected projected window context buffer pinned summary window budget token token ordered marker prefix segment artifact session marker budget record marker ordered window context project",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 11,
+          "Role": "user",
+          "Content": "Synthetic user turn: record watermark watermark ordered prefix projected signal window artifact ordered buffer stable pr",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 12,
+          "Role": "tool",
+          "Content": "Synthetic tool output record:\nprojected window synthetic pinned session budget budget prefix pinned window watermark pinned ordered record compact segment context synthetic record token budget stable retained synthetic ordered token recent projected recent ordered segment budget marker compact session synthetic artifact recent segment summary session prefix token summary window record buffer window signal signal retained session context pinned marker ordered window buffer record ordered turn projected retained signal compact token recent record context watermark budget turn record budget window buffer session marker projected signal artifact signal signal token watermark session recent watermark projected record retained projected artifact ordered pinned budget artifact marker buffer session projected recent ordered budget watermark summary context budget context summary buffer session record token compact recent summary token projected sequence buffer projected marker prefix session prefix budget pinned ordered ordered session pinned compact segment compact buffer signal budget prefix stable sequence record context window prefix projected artifact watermark segment retained record buffer buffer retained marker stable session ordered synthetic watermark pinned window watermark ordered session projected summary window turn segment artifact marker synthetic pinned pinned session stable artifact stable window projected turn projected stable retained token prefix signal artifact ordered stable synthetic retained summary sequence synthetic window signal turn budget context budget compact record record pinned sequence record ordered prefix prefix watermark sequence ordered artifact session stable retained segment token ordered pinned recent token recent turn buffer watermark projected signal marker stable marker window budget budget record summary synthetic compact ordered budget compact budget synthetic record recent projected context budget record context summary record stable budget session watermark sequence token ordered prefix pinned compact compact sequence budget sequence segment token window window watermark segment signal segment segment marker pinned context watermark projected projected window context buffer pinned summary window budget token token ordered marker prefix segment artifact session marker budget record marker ordered window context project",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 13,
+          "Role": "assistant",
+          "Content": "Synthetic assistant turn: pinned budget synthetic synthetic turn marker watermar",
+          "kind": "turn"
+        }
+      ],
+      "mutation": null,
+      "expected": {
+        "status": "INFERRED",
+        "min_compactions": null,
+        "ConstraintsRetained": true,
+        "error": "ErrBudgetExceeded",
+        "exit_code": 1
+      },
+      "notes": "MaxCostMicroUSD is 1, far below the cost of the assembled prompt."
+    }
+  ],
+  "conventions": {
+    "format": "Wave 1 fixture convention: the v2 contract defines JSON tags for some structs but not a complete fixture file format. Wrapper keys seed, synthetic and sessions follow this brief.",
+    "token_estimate": "EstimateTokens(text) = 0 for empty text, otherwise (utf8_byte_length + 3) / 4 using integer division.",
+    "pinned_prefix_projection": "pinned_tokens = EstimateTokens(SystemPrompt) + sum(EstimateTokens(Text) for constraints) + sum(EstimateTokens(goal) for active_goals) + sum(EstimateTokens(invariant) for open_invariants). No separator bytes are counted. The v2 contract does not define exactly how constraints, goals and invariants are assembled into the pinned prefix; this is a documented, simple Wave 1 convention.",
+    "projected_tokens": "For a turn, projected_tokens = pinned_tokens + sum(EstimateTokens(Content) for turns in the active window including the new turn), before any compaction for that turn.",
+    "high_watermark": "Compaction starts only when projected_tokens is strictly greater than HighWatermarkTokens. Equality does NOT cross the high watermark. This is a Wave 1 fixture convention.",
+    "min_compactions": "A conservative lower bound computed under the best-case assumption that each compaction reduces the window to the pinned prefix plus the newest MinRecentTurns turns (artifact references ignored). null means the value depends on unspecified implementation details.",
+    "turn_index": "Turn indexes start at 0 and increase by 1 for each turn.",
+    "kinds": "Only tool_output and turn are used.",
+    "roles": "Only user, assistant and tool are used.",
+    "routing_adapter": "The boundary adapter maps SystemPrompt to routing.Request.SystemPrefix, each ctxengine Message to a routing.Message, and passes ID, Difficulty, Risk, MaxCostMicroUSD and MaxOutputTokens from the session routing object.",
+    "try_numbering": "Wave 1 fixture convention: tries are numbered from 1 and increase across all tries of one request, because the v2 contract does not define the first attempt value.",
+    "money": "All money values are integer microdollars (1 USD = 1_000_000).",
+    "status": "Every expected value is INFERRED from the specifications until later waves run the fixtures.",
+    "artifact_payload": "The canonical artifact payload is the exact original UTF-8 bytes; sha256 is the full lowercase hex digest and ref_id is its first 16 chars."
+  }
+}

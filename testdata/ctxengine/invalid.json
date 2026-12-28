@@ -1,0 +1,565 @@
+{
+  "seed": 42,
+  "synthetic": true,
+  "sessions": [
+    {
+      "session_id": "invalid-negative-high-watermark",
+      "SystemPrompt": "Follow the synthetic instructions.",
+      "constraints": [
+        {
+          "ID": "INV-01",
+          "Text": "Keep all synthetic records in order."
+        },
+        {
+          "ID": "INV-02",
+          "Text": "Never drop the pinned synthetic prefix."
+        }
+      ],
+      "active_goals": [
+        "Complete the synthetic sequence."
+      ],
+      "open_invariants": [
+        "Preserve the synthetic prefix."
+      ],
+      "CompactionPolicy": {
+        "HighWatermarkTokens": -100,
+        "LowWatermarkTokens": 80,
+        "MinRecentTurns": 1
+      },
+      "routing": {
+        "ID": "req-invalid-negative-high",
+        "Difficulty": "medium",
+        "Risk": "low",
+        "MaxCostMicroUSD": 100000,
+        "MaxOutputTokens": 64
+      },
+      "turns": [
+        {
+          "turn_index": 0,
+          "Role": "user",
+          "Content": "Synthetic invalid-input turn.",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 1,
+          "Role": "assistant",
+          "Content": "Synthetic invalid-input response.",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 2,
+          "Role": "tool",
+          "Content": "Synthetic invalid-input tool output.",
+          "kind": "tool_output"
+        }
+      ],
+      "mutation": null,
+      "expected": {
+        "status": "INFERRED",
+        "min_compactions": null,
+        "ConstraintsRetained": true,
+        "error": null,
+        "exit_code": 2
+      }
+    },
+    {
+      "session_id": "invalid-negative-low-watermark",
+      "SystemPrompt": "Follow the synthetic instructions.",
+      "constraints": [
+        {
+          "ID": "INV-01",
+          "Text": "Keep all synthetic records in order."
+        },
+        {
+          "ID": "INV-02",
+          "Text": "Never drop the pinned synthetic prefix."
+        }
+      ],
+      "active_goals": [
+        "Complete the synthetic sequence."
+      ],
+      "open_invariants": [
+        "Preserve the synthetic prefix."
+      ],
+      "CompactionPolicy": {
+        "HighWatermarkTokens": 100,
+        "LowWatermarkTokens": -1,
+        "MinRecentTurns": 1
+      },
+      "routing": {
+        "ID": "req-invalid-negative-low",
+        "Difficulty": "medium",
+        "Risk": "low",
+        "MaxCostMicroUSD": 100000,
+        "MaxOutputTokens": 64
+      },
+      "turns": [
+        {
+          "turn_index": 0,
+          "Role": "user",
+          "Content": "Synthetic invalid-input turn.",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 1,
+          "Role": "assistant",
+          "Content": "Synthetic invalid-input response.",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 2,
+          "Role": "tool",
+          "Content": "Synthetic invalid-input tool output.",
+          "kind": "tool_output"
+        }
+      ],
+      "mutation": null,
+      "expected": {
+        "status": "INFERRED",
+        "min_compactions": null,
+        "ConstraintsRetained": true,
+        "error": null,
+        "exit_code": 2
+      }
+    },
+    {
+      "session_id": "invalid-low-above-high",
+      "SystemPrompt": "Follow the synthetic instructions.",
+      "constraints": [
+        {
+          "ID": "INV-01",
+          "Text": "Keep all synthetic records in order."
+        },
+        {
+          "ID": "INV-02",
+          "Text": "Never drop the pinned synthetic prefix."
+        }
+      ],
+      "active_goals": [
+        "Complete the synthetic sequence."
+      ],
+      "open_invariants": [
+        "Preserve the synthetic prefix."
+      ],
+      "CompactionPolicy": {
+        "HighWatermarkTokens": 100,
+        "LowWatermarkTokens": 200,
+        "MinRecentTurns": 1
+      },
+      "routing": {
+        "ID": "req-invalid-low-above-high",
+        "Difficulty": "medium",
+        "Risk": "low",
+        "MaxCostMicroUSD": 100000,
+        "MaxOutputTokens": 64
+      },
+      "turns": [
+        {
+          "turn_index": 0,
+          "Role": "user",
+          "Content": "Synthetic invalid-input turn.",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 1,
+          "Role": "assistant",
+          "Content": "Synthetic invalid-input response.",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 2,
+          "Role": "tool",
+          "Content": "Synthetic invalid-input tool output.",
+          "kind": "tool_output"
+        }
+      ],
+      "mutation": null,
+      "expected": {
+        "status": "INFERRED",
+        "min_compactions": null,
+        "ConstraintsRetained": true,
+        "error": null,
+        "exit_code": 2
+      }
+    },
+    {
+      "session_id": "invalid-negative-min-recent",
+      "SystemPrompt": "Follow the synthetic instructions.",
+      "constraints": [
+        {
+          "ID": "INV-01",
+          "Text": "Keep all synthetic records in order."
+        },
+        {
+          "ID": "INV-02",
+          "Text": "Never drop the pinned synthetic prefix."
+        }
+      ],
+      "active_goals": [
+        "Complete the synthetic sequence."
+      ],
+      "open_invariants": [
+        "Preserve the synthetic prefix."
+      ],
+      "CompactionPolicy": {
+        "HighWatermarkTokens": 100,
+        "LowWatermarkTokens": 80,
+        "MinRecentTurns": -1
+      },
+      "routing": {
+        "ID": "req-invalid-negative-min-recent",
+        "Difficulty": "medium",
+        "Risk": "low",
+        "MaxCostMicroUSD": 100000,
+        "MaxOutputTokens": 64
+      },
+      "turns": [
+        {
+          "turn_index": 0,
+          "Role": "user",
+          "Content": "Synthetic invalid-input turn.",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 1,
+          "Role": "assistant",
+          "Content": "Synthetic invalid-input response.",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 2,
+          "Role": "tool",
+          "Content": "Synthetic invalid-input tool output.",
+          "kind": "tool_output"
+        }
+      ],
+      "mutation": null,
+      "expected": {
+        "status": "INFERRED",
+        "min_compactions": null,
+        "ConstraintsRetained": true,
+        "error": null,
+        "exit_code": 2
+      }
+    },
+    {
+      "session_id": "invalid-negative-max-cost",
+      "SystemPrompt": "Follow the synthetic instructions.",
+      "constraints": [
+        {
+          "ID": "INV-01",
+          "Text": "Keep all synthetic records in order."
+        },
+        {
+          "ID": "INV-02",
+          "Text": "Never drop the pinned synthetic prefix."
+        }
+      ],
+      "active_goals": [
+        "Complete the synthetic sequence."
+      ],
+      "open_invariants": [
+        "Preserve the synthetic prefix."
+      ],
+      "CompactionPolicy": {
+        "HighWatermarkTokens": 2400,
+        "LowWatermarkTokens": 1600,
+        "MinRecentTurns": 2
+      },
+      "routing": {
+        "ID": "req-invalid-negative-cost",
+        "Difficulty": "medium",
+        "Risk": "low",
+        "MaxCostMicroUSD": -1,
+        "MaxOutputTokens": 64
+      },
+      "turns": [
+        {
+          "turn_index": 0,
+          "Role": "user",
+          "Content": "Synthetic invalid-input turn.",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 1,
+          "Role": "assistant",
+          "Content": "Synthetic invalid-input response.",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 2,
+          "Role": "tool",
+          "Content": "Synthetic invalid-input tool output.",
+          "kind": "tool_output"
+        }
+      ],
+      "mutation": null,
+      "expected": {
+        "status": "INFERRED",
+        "min_compactions": null,
+        "ConstraintsRetained": true,
+        "error": null,
+        "exit_code": 2
+      }
+    },
+    {
+      "session_id": "invalid-negative-max-output",
+      "SystemPrompt": "Follow the synthetic instructions.",
+      "constraints": [
+        {
+          "ID": "INV-01",
+          "Text": "Keep all synthetic records in order."
+        },
+        {
+          "ID": "INV-02",
+          "Text": "Never drop the pinned synthetic prefix."
+        }
+      ],
+      "active_goals": [
+        "Complete the synthetic sequence."
+      ],
+      "open_invariants": [
+        "Preserve the synthetic prefix."
+      ],
+      "CompactionPolicy": {
+        "HighWatermarkTokens": 2400,
+        "LowWatermarkTokens": 1600,
+        "MinRecentTurns": 2
+      },
+      "routing": {
+        "ID": "req-invalid-negative-output",
+        "Difficulty": "medium",
+        "Risk": "low",
+        "MaxCostMicroUSD": 100000,
+        "MaxOutputTokens": -1
+      },
+      "turns": [
+        {
+          "turn_index": 0,
+          "Role": "user",
+          "Content": "Synthetic invalid-input turn.",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 1,
+          "Role": "assistant",
+          "Content": "Synthetic invalid-input response.",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 2,
+          "Role": "tool",
+          "Content": "Synthetic invalid-input tool output.",
+          "kind": "tool_output"
+        }
+      ],
+      "mutation": null,
+      "expected": {
+        "status": "INFERRED",
+        "min_compactions": null,
+        "ConstraintsRetained": true,
+        "error": null,
+        "exit_code": 2
+      }
+    },
+    {
+      "session_id": "invalid-unknown-artifact-kind",
+      "SystemPrompt": "Follow the synthetic instructions.",
+      "constraints": [
+        {
+          "ID": "INV-01",
+          "Text": "Keep all synthetic records in order."
+        },
+        {
+          "ID": "INV-02",
+          "Text": "Never drop the pinned synthetic prefix."
+        }
+      ],
+      "active_goals": [
+        "Complete the synthetic sequence."
+      ],
+      "open_invariants": [
+        "Preserve the synthetic prefix."
+      ],
+      "CompactionPolicy": {
+        "HighWatermarkTokens": 2400,
+        "LowWatermarkTokens": 1600,
+        "MinRecentTurns": 2
+      },
+      "routing": {
+        "ID": "req-invalid-unknown-kind",
+        "Difficulty": "medium",
+        "Risk": "low",
+        "MaxCostMicroUSD": 100000,
+        "MaxOutputTokens": 64
+      },
+      "turns": [
+        {
+          "turn_index": 0,
+          "Role": "user",
+          "Content": "Synthetic unknown-kind turn.",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 1,
+          "Role": "tool",
+          "Content": "Synthetic payload with an unknown artifact kind.",
+          "kind": "binary_blob"
+        }
+      ],
+      "mutation": null,
+      "expected": {
+        "status": "INFERRED",
+        "min_compactions": null,
+        "ConstraintsRetained": true,
+        "error": null,
+        "exit_code": 2
+      },
+      "invalid_input": {
+        "target": "turn.kind",
+        "raw": "binary_blob"
+      }
+    },
+    {
+      "session_id": "invalid-malformed-json",
+      "SystemPrompt": "Follow the synthetic instructions.",
+      "constraints": [
+        {
+          "ID": "INV-01",
+          "Text": "Keep all synthetic records in order."
+        },
+        {
+          "ID": "INV-02",
+          "Text": "Never drop the pinned synthetic prefix."
+        }
+      ],
+      "active_goals": [
+        "Complete the synthetic sequence."
+      ],
+      "open_invariants": [
+        "Preserve the synthetic prefix."
+      ],
+      "CompactionPolicy": {
+        "HighWatermarkTokens": 2400,
+        "LowWatermarkTokens": 1600,
+        "MinRecentTurns": 2
+      },
+      "routing": {
+        "ID": "req-invalid-malformed-json",
+        "Difficulty": "medium",
+        "Risk": "low",
+        "MaxCostMicroUSD": 100000,
+        "MaxOutputTokens": 64
+      },
+      "turns": [
+        {
+          "turn_index": 0,
+          "Role": "user",
+          "Content": "Synthetic malformed-document turn.",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 1,
+          "Role": "tool",
+          "Content": "{\"turns\": [",
+          "kind": "tool_output"
+        }
+      ],
+      "mutation": null,
+      "expected": {
+        "status": "INFERRED",
+        "min_compactions": null,
+        "ConstraintsRetained": true,
+        "error": null,
+        "exit_code": 2
+      },
+      "invalid_input": {
+        "target": "document",
+        "raw": "{\"turns\": ["
+      }
+    },
+    {
+      "session_id": "invalid-combined-lost-constraint-corrupt-artifact",
+      "SystemPrompt": "Follow the synthetic instructions.",
+      "constraints": [
+        {
+          "ID": "INV-01",
+          "Text": "Keep all synthetic records in order."
+        },
+        {
+          "ID": "INV-02",
+          "Text": "Never drop the pinned synthetic prefix."
+        }
+      ],
+      "active_goals": [
+        "Complete the synthetic sequence."
+      ],
+      "open_invariants": [
+        "Preserve the synthetic prefix."
+      ],
+      "CompactionPolicy": {
+        "HighWatermarkTokens": 200,
+        "LowWatermarkTokens": 100,
+        "MinRecentTurns": 1
+      },
+      "routing": {
+        "ID": "req-invalid-combined",
+        "Difficulty": "medium",
+        "Risk": "high",
+        "MaxCostMicroUSD": 100000,
+        "MaxOutputTokens": 256
+      },
+      "turns": [
+        {
+          "turn_index": 0,
+          "Role": "user",
+          "Content": "Synthetic combined-case turn.",
+          "kind": "turn"
+        },
+        {
+          "turn_index": 1,
+          "Role": "tool",
+          "Content": "Synthetic combined-case tool output 0. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 2,
+          "Role": "tool",
+          "Content": "Synthetic combined-case tool output 1. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 3,
+          "Role": "tool",
+          "Content": "Synthetic combined-case tool output 2. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 4,
+          "Role": "tool",
+          "Content": "Synthetic combined-case tool output 3. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "kind": "tool_output"
+        },
+        {
+          "turn_index": 5,
+          "Role": "assistant",
+          "Content": "Synthetic combined-case response.",
+          "kind": "turn"
+        }
+      ],
+      "mutation": {
+        "constraint_id": "INV-02",
+        "action": "drop"
+      },
+      "expected": {
+        "status": "INFERRED",
+        "min_compactions": null,
+        "ConstraintsRetained": false,
+        "error": "ErrArtifactCorrupt",
+        "exit_code": 2
+      },
+      "missing_ref_id": "0123456789abcdef",
+      "notes": "This session crosses the high watermark, loses a pinned constraint (a 1 condition) and references a missing artifact (a 2 condition). Exit 2 wins."
+    }
+  ]
+}
