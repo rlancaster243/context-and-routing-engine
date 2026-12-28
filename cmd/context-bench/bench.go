@@ -214,6 +214,7 @@ func replay(rep *sessionReport, s fixtureSession, seed int64, tiers []routing.Ti
 
 	var last ctxengine.AssembledPrompt
 	completed := false
+	mutated := false
 	var evicted []string
 	var refs []ctxengine.ArtifactRef
 	for i, t := range s.Turns {
@@ -232,7 +233,22 @@ func replay(rep *sessionReport, s fixtureSession, seed int64, tiers []routing.Ti
 			}
 			break
 		}
-		problems := checkPinned(p, spec)
+		// Simulated mutation: the engine's mutation hooks are unexported, so the
+		// mutation is applied to a copy of the observed pinned messages right
+		// after the first compaction and stays in effect for later turns.
+		observed := p
+		if s.Mutation != nil {
+			if p.CompactionRecord != nil {
+				mutated = true
+			}
+			if mutated {
+				observed.Messages = s.Mutation.apply(s, p.Messages)
+			}
+		}
+		problems := checkPinned(observed, spec)
+		if mutated {
+			problems = append(problems, fmt.Sprintf("simulated mutation: %s constraint %s", s.Mutation.Action, s.Mutation.ConstraintID))
+		}
 		if vErr := mgr.VerifyConstraints(); vErr != nil {
 			problems = append(problems, vErr.Error())
 		}

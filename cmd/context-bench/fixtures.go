@@ -152,7 +152,50 @@ func validateSession(s fixtureSession) error {
 	if len(s.Turns) == 0 {
 		return fmt.Errorf("%w: session %s has no turns", errInput, s.SessionID)
 	}
+	if m := s.Mutation; m != nil {
+		if m.Action != mutationDrop && m.Action != mutationAlter {
+			return fmt.Errorf("%w: session %s: unknown mutation action %q", errInput, s.SessionID, m.Action)
+		}
+		if s.constraintIndex(m.ConstraintID) < 0 {
+			return fmt.Errorf("%w: session %s: mutation constraint_id %q is not a session constraint", errInput, s.SessionID, m.ConstraintID)
+		}
+	}
 	return nil
+}
+
+const (
+	mutationDrop  = "drop"
+	mutationAlter = "alter"
+)
+
+// constraintIndex returns the position of the constraint with the given ID in
+// the session constraints list, or -1.
+func (s fixtureSession) constraintIndex(id string) int {
+	for i, c := range s.Constraints {
+		if c.ID == id {
+			return i
+		}
+	}
+	return -1
+}
+
+// apply returns a copy of msgs with the simulated mutation applied to
+// the pinned constraint message. Pinned messages lead the list: constraints in
+// order, then goals, then invariants. msgs itself is never modified.
+func (m fixtureMutation) apply(s fixtureSession, msgs []ctxengine.Message) []ctxengine.Message {
+	out := make([]ctxengine.Message, len(msgs))
+	copy(out, msgs)
+	idx := s.constraintIndex(m.ConstraintID)
+	if idx < 0 || idx >= len(out) {
+		return out
+	}
+	switch m.Action {
+	case mutationDrop:
+		out = append(out[:idx], out[idx+1:]...)
+	case mutationAlter:
+		out[idx].Content = m.ReplacementText
+	}
+	return out
 }
 
 // loadTiers wraps routing.LoadTiers, classifying every failure as input error.

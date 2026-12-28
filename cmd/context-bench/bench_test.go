@@ -221,11 +221,13 @@ func TestSeedReachesManager(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := doc.Sessions[2] // session-003 compacts once
+	first := map[int64]int64{}
 	for _, seed := range []int64{0, 1, 42, -5} {
 		rep := runSession("benchmark.json", s, seed, tiers)
 		if len(rep.latencies) == 0 {
 			t.Fatal("expected a compaction")
 		}
+		first[seed] = rep.latencies[0]
 		m, _ := ctxengine.NewManager(ctxengine.ManagerConfig{SessionID: s.SessionID, Policy: s.policy(), Seed: seed,
 			ActiveGoals: s.ActiveGoals, OpenInvariants: s.OpenInvariants})
 		_ = m.SetPinnedPrefix(s.SystemPrompt, s.constraints())
@@ -240,6 +242,60 @@ func TestSeedReachesManager(t *testing.T) {
 		want := ctxengine.CompactionLatencyMs(seed, rec.SessionID, rec.TurnIndex, rec.TokensBefore)
 		if rep.latencies[0] != want {
 			t.Errorf("seed %d: latency %d, want %d", seed, rep.latencies[0], want)
+		}
+	}
+	if first[0] == first[42] {
+		t.Errorf("seeds 0 and 42 both yield latency %d; test cannot distinguish them", first[0])
+	}
+}
+
+func TestMutationEdgeSessions(t *testing.T) {
+	code, _, js := runToFiles(t, t.TempDir(), "--fixtures", edgeFixture, "--tiers", tiersFixture)
+	if code != 1 {
+		t.Fatalf("exit = %d, want 1", code)
+	}
+	r := decodeReport(t, js)
+	for id, action := range map[string]string{"edge-retention-drop": "drop", "edge-retention-alter": "alter"} {
+		s := findSession(t, r, id)
+		if s.Status != "violation" || len(s.Errors) != 0 {
+			t.Fatalf("%s: status %s errors %v", id, s.Status, s.Errors)
+		}
+		if s.CompactionCount < 1 || s.ConstraintRetentionPct >= 100 || s.ConstraintsRetainedChecks >= s.ConstraintChecks {
+			t.Errorf("%s: compactions %d retention %.2f", id, s.CompactionCount, s.ConstraintRetentionPct)
+		}
+		found := false
+		for _, v := range s.Violations {
+			if strings.Contains(v, "simulated mutation: "+action) {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("%s: no violation names the mutation: %v", id, s.Violations)
+		}
+	}
+}
+
+func TestMutationCombinedInvalidExitsTwo(t *testing.T) {
+	code, _, js := runToFiles(t, t.TempDir(), "--fixtures", invalidFixture, "--tiers", tiersFixture)
+	if code != 2 {
+		t.Fatalf("exit = %d, want 2", code)
+	}
+	s := findSession(t, decodeReport(t, js), "invalid-combined-lost-constraint-corrupt-artifact")
+	if s.Status != "error" || len(s.Errors) == 0 {
+		t.Fatalf("status %s errors %v", s.Status, s.Errors)
+	}
+}
+
+func TestMutationInvalidInput(t *testing.T) {
+	good := sessionJSON("s1", 400, 200, 1, 1000000, 8)
+	for name, mut := range map[string]string{
+		"unknown action":     `{"constraint_id":"INV-01","action":"shuffle","replacement_text":""}`,
+		"unknown constraint": `{"constraint_id":"INV-99","action":"drop","replacement_text":""}`,
+	} {
+		bad := strings.Replace(good, `"mutation":null`, `"mutation":`+mut, 1)
+		code, _, _ := runCLI(t, "--fixtures", writeSessionsFixture(t, bad), "--tiers", tiersFixture)
+		if code != 2 {
+			t.Errorf("%s: exit = %d, want 2", name, code)
 		}
 	}
 }
