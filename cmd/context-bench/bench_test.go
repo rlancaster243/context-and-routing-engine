@@ -621,12 +621,12 @@ func TestCheckArtifacts(t *testing.T) {
 			t.Fatalf("%+v", rep)
 		}
 	})
-	t.Run("altered bytes are a violation", func(t *testing.T) {
+	t.Run("altered bytes are a corrupt-artifact error", func(t *testing.T) {
 		store := corruptingStore{ctxengine.NewArtifactStore()}
 		m, s, refs, ev := compactedManager(t, store)
 		var rep sessionReport
 		checkArtifacts(&rep, s, m, refs, ev)
-		if rep.ArtifactsLossless || rep.ArtifactsRetrieved != 0 || len(rep.Violations) == 0 || len(rep.Errors) != 0 {
+		if rep.ArtifactsLossless || rep.ArtifactsRetrieved != 0 || len(rep.Errors) == 0 || len(rep.Violations) != 0 {
 			t.Fatalf("%+v", rep)
 		}
 	})

@@ -352,13 +352,13 @@ func checkArtifacts(rep *sessionReport, s fixtureSession, mgr *ctxengine.Session
 		ref := known[id]
 		switch {
 		case h[:16] != id:
-			rep.violate("artifact %s: ref id is not the first 16 hex chars of the payload SHA-256", id)
+			rep.fail("artifact %s: ref id is not the first 16 hex chars of the payload SHA-256", id)
 			lossless = false
 		case ref.SHA256 != "" && ref.SHA256 != h:
-			rep.violate("artifact %s: payload SHA-256 does not match the recorded hash", id)
+			rep.fail("artifact %s: payload SHA-256 does not match the recorded hash", id)
 			lossless = false
 		case !originals[h]:
-			rep.violate("artifact %s: payload does not match any original turn", id)
+			rep.fail("artifact %s: payload does not match any original turn", id)
 			lossless = false
 		default:
 			rep.ArtifactsRetrieved++
@@ -376,7 +376,7 @@ func checkArtifacts(rep *sessionReport, s fixtureSession, mgr *ctxengine.Session
 			if r.SHA256 == h {
 				n++
 				if r.RefID != h[:16] {
-					rep.violate("repeated tool output %s: unexpected ref id %s", h[:16], r.RefID)
+					rep.fail("repeated tool output %s: unexpected ref id %s", h[:16], r.RefID)
 				}
 			}
 		}
