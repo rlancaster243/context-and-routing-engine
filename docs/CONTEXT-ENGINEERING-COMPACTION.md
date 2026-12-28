@@ -1,6 +1,6 @@
-# Engineering fidelity plan: context engineering and compaction
+# Context engineering and compaction
 
-Drafted for owner review before committing to `.fidelity/plans/CONTEXT-ENGINEERING-COMPACTION.md` in `context-and-routing-engine`.
+Specification for the context engine in `pkg/ctxengine/` and the `cmd/context-bench` benchmark in `context-and-routing-engine`.
 
 ## Why
 
@@ -24,25 +24,25 @@ Anyone who clones `context-and-routing-engine` can run `go test -race ./...` and
 ## Deterministic offline behavior
 
 - `cmd/context-bench` accepts the same `--seed` flag as `cmd/router-bench` (`int64`, default `42`). The same seed and fixtures must produce byte-identical Markdown and JSON reports.
-- Use Plan 1's shared `telemetry.EstimateTokens`: `ceil(len(utf8_bytes)/4)`, implemented as `(int64(len(text)) + 3) / 4` (empty text is `0`). `AssembledPrompt.EstimatedTokens` is the sum of `EstimateTokens` over `SystemPrompt` and each message content. Use the same estimator for watermarks and artifact token counts.
+- Use the shared `telemetry.EstimateTokens` from `pkg/telemetry/`: `ceil(len(utf8_bytes)/4)`, implemented as `(int64(len(text)) + 3) / 4` (empty text is `0`). `AssembledPrompt.EstimatedTokens` is the sum of `EstimateTokens` over `SystemPrompt` and each message content. Use the same estimator for watermarks and artifact token counts.
 - Offline compaction uses simulated time. `CompactionLatencyMs int64` equals `1 + (TokensBefore + 999) / 1000 + int64(h[0] % 3)`, where `h = sha256(decimal seed + "\n" + session_id + "\n" + decimal turn_index)`. Only optional live runs use wall-clock time.
-- If a benchmark uses `MockProvider`, it uses the same seeded simulated `LatencyMs int64` defined in Plan 1.
-- Report p50/p95 latency with Plan 1's shared `telemetry.NearestRank`: for `n` samples sorted ascending as `x[0..n-1]`, the percentile is `x[ceil(p*n/100) - 1]` for `p = 50` and `p = 95`. An empty sample reports `null` in JSON and `n/a` in Markdown. Sort benchmark report entries by input order, not goroutine completion order.
+- If a benchmark uses `MockProvider`, it uses the same seeded simulated `LatencyMs int64` defined in the [model and token routing specification](MODEL-TOKEN-ROUTING.md) and implemented in `pkg/routing/`.
+- Report p50/p95 latency with the shared `telemetry.NearestRank`: for `n` samples sorted ascending as `x[0..n-1]`, the percentile is `x[ceil(p*n/100) - 1]` for `p = 50` and `p = 95`. An empty sample reports `null` in JSON and `n/a` in Markdown. Sort benchmark report entries by input order, not goroutine completion order.
 
 ## Money and concurrency
 
-- Any cost or spend cap handled by Plan 2 is an integer microdollar `int64` value, where `1 USD = 1_000_000` microdollars. Never use `float64` for money; ratios such as `PrefixCacheHitRatio` may remain `float64`. Format human-readable USD only in CLI/report output.
-- Boundary adapters pass `MaxCostMicroUSD` and `MaxOutputTokens` to `routing.Request`. `Router.Execute` atomically reserves and reconciles both `PerRunMaxMicroUSD` and `PerRunMaxTokens`, and also enforces `PerRequestMaxMicroUSD` and `PerRequestMaxTokens`, as defined in Plan 1.
+- Any cost or spend cap handled by `pkg/ctxengine/` or `cmd/context-bench` is an integer microdollar `int64` value, where `1 USD = 1_000_000` microdollars. Never use `float64` for money; ratios such as `PrefixCacheHitRatio` may remain `float64`. Format human-readable USD only in CLI/report output.
+- Boundary adapters pass `MaxCostMicroUSD` and `MaxOutputTokens` to `routing.Request`. `Router.Execute` atomically reserves and reconciles both `PerRunMaxMicroUSD` and `PerRunMaxTokens`, and also enforces `PerRequestMaxMicroUSD` and `PerRequestMaxTokens`, as defined in the [model and token routing specification](MODEL-TOKEN-ROUTING.md) and implemented in `pkg/routing/`.
 - `ArtifactStore` and `Manager` must be safe for concurrent use through their own mutexes. `Manager` serializes each public operation so compaction and assembly observe a consistent state.
-- Run `go test -race ./...` with parallel goroutine tests for `ArtifactStore` and `Manager`, starting at least 32 goroutines and releasing them together through a closed start channel. `ArtifactStore` tests mix concurrent `Put` and `Get` calls on identical and distinct payloads and assert lossless retrieval and stable references. `Manager` tests mix concurrent `AppendTurn`, `CompactIfNeeded`, `Assemble`, and `Retrieve` calls and assert that no turns are lost, the pinned prefix stays byte-identical, and every compaction emits one audit record. The full suite also reruns Plan 1's parallel tests for `Router.Execute` and `Ledger`.
+- Run `go test -race ./...` with parallel goroutine tests for `ArtifactStore` and `Manager`, starting at least 32 goroutines and releasing them together through a closed start channel. `ArtifactStore` tests mix concurrent `Put` and `Get` calls on identical and distinct payloads and assert lossless retrieval and stable references. `Manager` tests mix concurrent `AppendTurn`, `CompactIfNeeded`, `Assemble`, and `Retrieve` calls and assert that no turns are lost, the pinned prefix stays byte-identical, and every compaction emits one audit record. The full suite also reruns the parallel tests for `Router.Execute` and `Ledger`.
 
 ## Limits
 
 - Go 1.22+ using the Go standard library first; zero external database or network dependencies for tests and default benchmarks.
 - All automated tests and default benchmark runs must be 100% offline, deterministic, and $0 cost.
-- Plan 2 owns and writes only context code under `pkg/ctxengine/` (package `ctxengine`), CLI under `cmd/context-bench/`, and synthetic transcripts under `testdata/ctxengine/`. Do not modify Plan 1's `pkg/telemetry/`, `pkg/routing/`, `cmd/router-bench/`, or `testdata/routing/`; integrate only through exported interfaces. The package name `ctxengine` avoids a collision with the Go standard library `context` package.
-- History is never silently discarded: every compaction emits an audit record listing evicted item IDs, token counts before/after, compaction latency, and verification status of pinned constraints. `pkg/ctxengine/` defines `CompactionRecord` and `RecordCompaction(w telemetry.JSONLWriter, rec CompactionRecord) error`; `RecordCompaction` writes the record through `pkg/telemetry`'s generic `AppendJSONL` helper. Plan 1's `pkg/telemetry/` contains no compaction-specific types or methods.
-- `pkg/ctxengine` imports `pkg/telemetry` and the Go standard library only. Any adapter that imports both `pkg/ctxengine` and `pkg/routing` lives in an external application or in Plan 2's `cmd/context-bench/`.
+- Context code lives under `pkg/ctxengine/` (package `ctxengine`), the CLI under `cmd/context-bench/`, and synthetic transcripts under `testdata/ctxengine/`. `pkg/ctxengine/` uses only the exported API of `pkg/telemetry/`. Only `cmd/context-bench/` also uses the exported API of `pkg/routing/`, and by default it reads the tier definitions in `testdata/routing/tiers.json`. Context code never depends on `cmd/router-bench/`. The package name `ctxengine` avoids a collision with the Go standard library `context` package.
+- History is never silently discarded: every compaction emits an audit record listing evicted item IDs, token counts before/after, compaction latency, and verification status of pinned constraints. `pkg/ctxengine/` defines `CompactionRecord` and `RecordCompaction(w telemetry.JSONLWriter, rec CompactionRecord) error`; `RecordCompaction` writes the record through `pkg/telemetry`'s generic `AppendJSONL` helper. `pkg/telemetry/` contains no compaction-specific types or methods.
+- `pkg/ctxengine` imports `pkg/telemetry` and the Go standard library only. Any adapter that imports both `pkg/ctxengine` and `pkg/routing` lives in an external application or in `cmd/context-bench/`.
 - `cmd/context-bench` enforces the exact same exit-code contract as `cmd/router-bench`: `0` pass, `1` threshold/budget/policy violation (including lost constraints or unmet retention thresholds), `2` usage/invalid input/I/O error (including corrupt or missing artifacts and unreadable or unwritable files). If both a `1` and a `2` condition occur, exit with `2`.
 
 ## Not wanted

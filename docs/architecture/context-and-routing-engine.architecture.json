@@ -1,0 +1,310 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Context and Routing Engine",
+    "output": "context-and-routing-engine.html",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "end-to-end",
+        "label": "Context to routing path",
+        "focus": [
+          "ctx_bench",
+          "ctxengine",
+          "artifact_store",
+          "adapter",
+          "routing",
+          "mock_provider",
+          "telemetry"
+        ],
+        "note": "Follow a session from context compaction through the boundary adapter to model routing and telemetry."
+      },
+      {
+        "id": "decoupled-core",
+        "label": "Decoupled core packages",
+        "focus": [
+          "ctxengine",
+          "routing",
+          "telemetry",
+          "adapter"
+        ],
+        "note": "pkg/ctxengine and pkg/routing never import each other; both depend on pkg/telemetry."
+      },
+      {
+        "id": "benchmarks-and-providers",
+        "label": "Benchmarks and providers",
+        "focus": [
+          "router_bench",
+          "ctx_bench",
+          "routing",
+          "mock_provider",
+          "openai_provider"
+        ],
+        "note": "Compare the standalone routing benchmark and the integrated context benchmark across provider implementations."
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "ctx_bench",
+      "type": "frontend",
+      "label": "cmd/context-bench",
+      "sublabel": "Integrated benchmark CLI",
+      "pos": [
+        40,
+        100
+      ],
+      "size": [
+        175,
+        64
+      ]
+    },
+    {
+      "id": "router_bench",
+      "type": "frontend",
+      "label": "cmd/router-bench",
+      "sublabel": "Routing benchmark CLI",
+      "pos": [
+        40,
+        420
+      ],
+      "size": [
+        175,
+        64
+      ]
+    },
+    {
+      "id": "ctxengine",
+      "type": "backend",
+      "label": "pkg/ctxengine",
+      "sublabel": "SessionManager + compaction",
+      "pos": [
+        360,
+        100
+      ],
+      "size": [
+        185,
+        64
+      ],
+      "tag": "no routing import"
+    },
+    {
+      "id": "artifact_store",
+      "type": "database",
+      "label": "ArtifactStore",
+      "sublabel": "SHA-256 lossless store",
+      "pos": [
+        690,
+        100
+      ],
+      "size": [
+        175,
+        64
+      ]
+    },
+    {
+      "id": "adapter",
+      "type": "messagebus",
+      "label": "adapter.go",
+      "sublabel": "toRoutingRequest()",
+      "pos": [
+        360,
+        260
+      ],
+      "size": [
+        185,
+        64
+      ],
+      "tag": "AssembledPrompt -> Request"
+    },
+    {
+      "id": "routing",
+      "type": "backend",
+      "label": "pkg/routing",
+      "sublabel": "Engine + BudgetPolicy",
+      "pos": [
+        360,
+        420
+      ],
+      "size": [
+        185,
+        64
+      ],
+      "tag": "no ctxengine import"
+    },
+    {
+      "id": "mock_provider",
+      "type": "cloud",
+      "label": "MockProvider",
+      "sublabel": "Seeded deterministic",
+      "pos": [
+        690,
+        360
+      ],
+      "size": [
+        175,
+        60
+      ]
+    },
+    {
+      "id": "openai_provider",
+      "type": "external",
+      "label": "OpenAIProvider",
+      "sublabel": "HTTP chat completions",
+      "pos": [
+        690,
+        470
+      ],
+      "size": [
+        175,
+        60
+      ]
+    },
+    {
+      "id": "telemetry",
+      "type": "database",
+      "label": "pkg/telemetry",
+      "sublabel": "JSONL Ledger + MicroUSD",
+      "pos": [
+        960,
+        260
+      ],
+      "size": [
+        185,
+        64
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Benchmark CLIs (cmd/)",
+      "wraps": [
+        "ctx_bench",
+        "router_bench"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Context Engine",
+      "wraps": [
+        "ctxengine",
+        "artifact_store"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Routing Engine",
+      "wraps": [
+        "routing",
+        "mock_provider",
+        "openai_provider"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "ctx-bench-to-engine",
+      "from": "ctx_bench",
+      "to": "ctxengine",
+      "label": "AppendTurn / Assemble",
+      "variant": "emphasis",
+      "labelDy": 18
+    },
+    {
+      "id": "engine-to-store",
+      "from": "ctxengine",
+      "to": "artifact_store",
+      "label": "Put / Get (SHA-256)",
+      "labelDy": -18
+    },
+    {
+      "id": "engine-to-adapter",
+      "from": "ctxengine",
+      "to": "adapter",
+      "label": "AssembledPrompt",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDx": -64,
+      "labelDy": 48
+    },
+    {
+      "id": "adapter-to-routing",
+      "from": "adapter",
+      "to": "routing",
+      "label": "routing.Request",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDx": 64,
+      "labelDy": 48
+    },
+    {
+      "id": "router-bench-to-routing",
+      "from": "router_bench",
+      "to": "routing",
+      "label": "Execute()",
+      "labelDy": -16
+    },
+    {
+      "id": "routing-to-mock",
+      "from": "routing",
+      "to": "mock_provider",
+      "label": "Complete()",
+      "labelDy": -14
+    },
+    {
+      "id": "routing-to-openai",
+      "from": "routing",
+      "to": "openai_provider",
+      "label": "Complete()",
+      "variant": "dashed",
+      "labelDy": 16
+    },
+    {
+      "id": "ctxengine-to-telemetry",
+      "from": "ctxengine",
+      "to": "telemetry",
+      "label": "RecordCompaction",
+      "variant": "dashed"
+    },
+    {
+      "id": "routing-to-telemetry",
+      "from": "routing",
+      "to": "telemetry",
+      "label": "RecordRouting",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Decoupled Core",
+      "items": [
+        "pkg/ctxengine and pkg/routing never import each other",
+        "Both packages depend only on pkg/telemetry and stdlib",
+        "ArtifactStore isolates lossless UTF-8 payload storage"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Explicit Boundary",
+      "items": [
+        "cmd/context-bench/adapter.go hosts toRoutingRequest()",
+        "Maps ctxengine.AssembledPrompt to routing.Request",
+        "Preserves SystemPrompt as SystemPrefix in message order"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Providers & Telemetry",
+      "items": [
+        "MockProvider runs seeded deterministic benchmarks",
+        "OpenAIProvider targets live HTTP chat completions",
+        "pkg/telemetry handles integer micro-USD math and JSONL"
+      ]
+    }
+  ]
+}
