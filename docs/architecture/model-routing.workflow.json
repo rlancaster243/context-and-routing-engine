@@ -1,0 +1,389 @@
+{
+  "schema_version": 1,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Model Routing, Budget Reservation & Escalation Workflow",
+    "output": "model-routing.html",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "happy-path",
+        "label": "Classify, reserve, settle",
+        "focus": [
+          "request",
+          "classify",
+          "reserve",
+          "dispatch",
+          "reconcile",
+          "validate",
+          "record"
+        ],
+        "note": "Follow a request from InitialTier through Reserve, Provider.Complete, Reconcile, Validator, and RecordRouting."
+      },
+      {
+        "id": "budget-downgrade",
+        "label": "Budget cap downgrade",
+        "focus": [
+          "classify",
+          "reserve",
+          "downgrade",
+          "dispatch"
+        ],
+        "note": "When a tier hits cost or token caps and DowngradeOnCap is enabled, reserve steps down to a lower tier; downgraded requests do not escalate."
+      },
+      {
+        "id": "retry-and-escalation",
+        "label": "Retry and tier+1 loops",
+        "focus": [
+          "reserve",
+          "dispatch",
+          "reconcile",
+          "validate",
+          "retry",
+          "escalate",
+          "record"
+        ],
+        "note": "Retryable errors and tier+1 escalations loop back to Reserve; unresolved failures exit to Ledger."
+      }
+    ]
+  },
+  "lanes": [
+    {
+      "id": "control",
+      "label": "Classify & Execute"
+    },
+    {
+      "id": "budget",
+      "label": "Budget & Validate"
+    },
+    {
+      "id": "recovery",
+      "label": "Retry & Escalate",
+      "variant": "exception"
+    }
+  ],
+  "phases": [
+    {
+      "id": "plan",
+      "label": "Classify & Reserve",
+      "fromCol": 0,
+      "toCol": 2
+    },
+    {
+      "id": "exec",
+      "label": "Dispatch",
+      "fromCol": 3,
+      "toCol": 3,
+      "variant": "emphasis"
+    },
+    {
+      "id": "decide",
+      "label": "Reconcile, Validate & Recover",
+      "fromCol": 4,
+      "toCol": 5,
+      "variant": "dashed"
+    }
+  ],
+  "mainPath": [
+    "request",
+    "classify",
+    "reserve",
+    "dispatch",
+    "reconcile",
+    "validate",
+    "record"
+  ],
+  "nodes": [
+    {
+      "id": "request",
+      "lane": "control",
+      "col": 0,
+      "type": "frontend",
+      "label": "Request",
+      "sublabel": "prompt + caps"
+    },
+    {
+      "id": "classify",
+      "lane": "control",
+      "col": 1,
+      "type": "backend",
+      "label": "InitialTier",
+      "sublabel": "difficulty x risk",
+      "tag": "fast/bal/front"
+    },
+    {
+      "id": "dispatch",
+      "lane": "control",
+      "col": 3,
+      "type": "cloud",
+      "label": "Complete",
+      "sublabel": "Mock or OpenAI"
+    },
+    {
+      "id": "record",
+      "lane": "control",
+      "col": 5,
+      "type": "database",
+      "label": "Ledger",
+      "sublabel": "RecordRouting"
+    },
+    {
+      "id": "reserve",
+      "lane": "budget",
+      "col": 2,
+      "type": "security",
+      "label": "Reserve",
+      "sublabel": "req + run caps",
+      "tag": "mutex locked"
+    },
+    {
+      "id": "reconcile",
+      "lane": "budget",
+      "col": 4,
+      "type": "security",
+      "label": "Reconcile",
+      "sublabel": "release + settle"
+    },
+    {
+      "id": "validate",
+      "lane": "budget",
+      "col": 5,
+      "type": "backend",
+      "label": "Validator",
+      "sublabel": "check response"
+    },
+    {
+      "id": "downgrade",
+      "lane": "recovery",
+      "col": 2,
+      "type": "messagebus",
+      "label": "Downgrade",
+      "sublabel": "reserve lower tier"
+    },
+    {
+      "id": "retry",
+      "lane": "recovery",
+      "col": 4,
+      "type": "messagebus",
+      "label": "Retry",
+      "sublabel": "429 / 5xx / timeout"
+    },
+    {
+      "id": "escalate",
+      "lane": "recovery",
+      "col": 5,
+      "type": "security",
+      "label": "Escalate +1",
+      "sublabel": "tier+1 or unresolved"
+    }
+  ],
+  "edges": [
+    {
+      "id": "req-to-classify",
+      "from": "request",
+      "to": "classify"
+    },
+    {
+      "id": "classify-to-reserve",
+      "from": "classify",
+      "to": "reserve",
+      "label": "tier",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelSegment": 1,
+      "labelDx": -20,
+      "labelDy": 12
+    },
+    {
+      "id": "reserve-to-downgrade",
+      "from": "reserve",
+      "to": "downgrade",
+      "label": "cap hit",
+      "variant": "security",
+      "role": "branch",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDx": -32,
+      "labelDy": 12
+    },
+    {
+      "id": "reserve-to-dispatch",
+      "from": "reserve",
+      "to": "dispatch",
+      "label": "reserved",
+      "variant": "emphasis",
+      "fromSide": "top",
+      "toSide": "left",
+      "labelSegment": 1,
+      "labelDy": -12
+    },
+    {
+      "id": "downgrade-to-dispatch",
+      "from": "downgrade",
+      "to": "dispatch",
+      "label": "lower fits",
+      "variant": "dashed",
+      "fromSide": "right",
+      "toSide": "bottom",
+      "labelSegment": 1,
+      "labelDx": -38,
+      "labelDy": 18
+    },
+    {
+      "id": "dispatch-to-reconcile",
+      "from": "dispatch",
+      "to": "reconcile",
+      "label": "settle",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "top",
+      "labelDx": 24
+    },
+    {
+      "id": "reconcile-to-validate",
+      "from": "reconcile",
+      "to": "validate",
+      "label": "ok",
+      "variant": "emphasis",
+      "labelDy": -16
+    },
+    {
+      "id": "reconcile-to-retry",
+      "from": "reconcile",
+      "to": "retry",
+      "label": "retryable err",
+      "variant": "dashed",
+      "role": "branch",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDx": 44,
+      "labelDy": 12
+    },
+    {
+      "id": "retry-to-reserve",
+      "from": "retry",
+      "to": "reserve",
+      "label": "retry",
+      "variant": "dashed",
+      "role": "return",
+      "fromSide": "bottom",
+      "toSide": "left",
+      "via": [
+        [
+          500,
+          412
+        ],
+        [
+          222,
+          412
+        ],
+        [
+          222,
+          243
+        ]
+      ],
+      "labelSegment": 1,
+      "labelDy": -10
+    },
+    {
+      "id": "retry-to-escalate",
+      "from": "retry",
+      "to": "escalate",
+      "label": "spent",
+      "variant": "security",
+      "role": "error",
+      "labelDy": -16
+    },
+    {
+      "id": "validate-to-record",
+      "from": "validate",
+      "to": "record",
+      "label": "pass",
+      "variant": "emphasis",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "labelDx": 22
+    },
+    {
+      "id": "validate-to-escalate",
+      "from": "validate",
+      "to": "escalate",
+      "label": "invalid",
+      "variant": "security",
+      "role": "error",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDx": 28
+    },
+    {
+      "id": "escalate-to-reserve",
+      "from": "escalate",
+      "to": "reserve",
+      "label": "tier + 1",
+      "variant": "emphasis",
+      "role": "return",
+      "fromSide": "bottom",
+      "toSide": "left",
+      "via": [
+        [
+          625,
+          434
+        ],
+        [
+          204,
+          434
+        ],
+        [
+          204,
+          243
+        ]
+      ],
+      "labelSegment": 1,
+      "labelDy": 12
+    },
+    {
+      "id": "escalate-to-record",
+      "from": "escalate",
+      "to": "record",
+      "label": "unresolved",
+      "variant": "dashed",
+      "fromSide": "right",
+      "toSide": "right",
+      "route": "outside-right",
+      "labelAt": [
+        662,
+        182
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Classification & Downgrade",
+      "items": [
+        "InitialTier maps (Difficulty, RiskClass) to fast/balanced/frontier",
+        "DowngradeOnCap tries reserve() on lower tiers when caps are hit",
+        "Downgraded or AlwaysFrontier requests do not escalate on failure"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Atomic Reserve & Reconcile",
+      "items": [
+        "reserve() mutex-checks per-request and per-run cost and token caps",
+        "reconcile() releases reservations and settles actual or reserved cost",
+        "Every Retry and Escalate +1 loops back through reserve()"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Retries, Validation & Ledger",
+      "items": [
+        "Retryable errors (timeout, 429, 5xx) retry same tier up to MaxRetries",
+        "Validator failure or spent retries escalate to tier+1 or ErrEscalatedUnresolved",
+        "RecordRouting logs every final outcome to pkg/telemetry Ledger"
+      ]
+    }
+  ]
+}

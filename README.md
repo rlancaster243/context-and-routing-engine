@@ -4,7 +4,7 @@ An offline-first Go engine for routing model requests under hard cost and token 
 
 The project requires Go 1.22 or later and uses only the Go standard library. Automated tests and default benchmark runs are deterministic, use synthetic data, and require no network access, API keys, or external services.
 
-**Status:** `pkg/telemetry/`, `pkg/routing/`, and `pkg/ctxengine/` are implemented, and the synthetic fixtures are in `testdata/`. `cmd/context-bench/` is implemented and reports the raw-versus-compacted context comparison below. `cmd/router-bench/` is delivered separately by `CRE-W3A`, and its measured seed `42` results are below.
+**Status:** `pkg/telemetry/`, `pkg/routing/`, and `pkg/ctxengine/` are implemented, and the synthetic fixtures are in `testdata/`. `cmd/context-bench/` is implemented and reports the raw-versus-compacted context comparison below. `cmd/router-bench/` is also implemented and reports the tiered-routing comparison below. Measured seed `42` results for both benchmarks are in [Benchmark results](#benchmark-results).
 
 ## Architecture
 
@@ -17,6 +17,34 @@ The project requires Go 1.22 or later and uses only the Go standard library. Aut
 | `cmd/context-bench/` | Compares uncompacted and compacted context on constraint retention, prefix-cache reuse, prompt tokens, and artifact retrieval. It is the only command that imports both `pkg/ctxengine/` and `pkg/routing/`. |
 
 `pkg/telemetry/` depends only on the Go standard library. `pkg/routing/` and `pkg/ctxengine/` each depend only on `pkg/telemetry/` and the standard library, and do not import each other. `Manager.Assemble()` returns a domain-native `AssembledPrompt`, which the boundary adapter in `cmd/context-bench/` maps to `routing.Request`.
+
+### Architecture diagrams
+
+Each diagram is an Archify diagram. The PNG is a static preview. Open the HTML file in a browser for the interactive version, or read the JSON file that defines it.
+
+#### System overview
+
+Shows the two benchmark commands, the decoupled `pkg/ctxengine/` and `pkg/routing/` packages, the `ArtifactStore`, the seeded `MockProvider` and optional `OpenAIProvider`, and the shared `pkg/telemetry/` ledger. The `toRoutingRequest` adapter in `cmd/context-bench/adapter.go` is the boundary between context assembly and routing.
+
+![System overview: cmd/context-bench and cmd/router-bench, the independent pkg/ctxengine and pkg/routing packages, the toRoutingRequest adapter, and the shared pkg/telemetry ledger](docs/architecture/context-and-routing-engine.png)
+
+[Interactive HTML](docs/architecture/context-and-routing-engine.html) · [Archify JSON](docs/architecture/context-and-routing-engine.architecture.json)
+
+#### Context compaction
+
+Appended turns grow the active window. When projected tokens exceed the high watermark, the session manager compacts older content toward the low watermark and stores evicted payloads in the artifact store. It then verifies that the pinned constraints are byte-identical. A violation aborts the commit and restores the window. Callers retrieve evicted content losslessly by reference.
+
+![Context compaction workflow: pinned prefix and AppendTurn, watermark check, compaction tiers, constraint verification with abort on violation, the content-addressed ArtifactStore, the compaction ledger, and caller retrieval by reference](docs/architecture/context-compaction.png)
+
+[Interactive HTML](docs/architecture/context-compaction.html) · [Archify JSON](docs/architecture/context-compaction.workflow.json)
+
+#### Model routing
+
+Each request gets an initial tier from its difficulty and risk. The router atomically reserves worst-case cost and tokens, dispatches to a provider, reconciles actual usage, and validates the response. Retryable errors retry within the tier. Invalid output or spent retries escalate to the next tier, and a budget cap hit downgrades to a lower tier according to policy. Every final outcome is recorded in the ledger.
+
+![Model routing workflow: request classification into an initial tier, atomic budget reservation, provider dispatch, reconcile and validate, retry and escalate loops, budget downgrade, and the routing ledger](docs/architecture/model-routing.png)
+
+[Interactive HTML](docs/architecture/model-routing.html) · [Archify JSON](docs/architecture/model-routing.workflow.json)
 
 ## Budgets and determinism
 
@@ -65,9 +93,9 @@ The CLI simulates the fixture `mutation` field (`constraint_id`, `action` of `dr
 
 ## Benchmark results
 
-### Context benchmark (source HEAD `6914d977be46ea39cd861a94299745e163697e54`, seed `42`)
+### Context benchmark (seed `42`)
 
-Measured with `go run ./cmd/context-bench --seed 42` on `testdata/ctxengine/benchmark.json`. The source HEAD is the commit that added `cmd/context-bench/`. Later commits on this branch add the README, simulated fixture mutations, and error-path and partial-session fixes. None of these later changes alters any `benchmark.json` output. Re-running at the final branch HEAD produces byte-identical seed `42` reports for `benchmark.json`. Two runs produced byte-identical Markdown and JSON reports. The run exited `0`.
+Reproduce with `go run ./cmd/context-bench --seed 42`, which uses `testdata/ctxengine/benchmark.json`. The values below match the report at commit `8d10cff24623ba22041e86346ec651e28582d0c7` on `main`. Two runs produce byte-identical Markdown and JSON reports, and the run exits `0`.
 
 | Metric | Raw | Compacted |
 |---|---|---|
@@ -89,9 +117,9 @@ Cumulative prompt tokens fell by 35.56%. The compacted average prefix-cache hit 
 | `session-003` | 14 | 22935 | 17575 | 23.37% | 1 | 100.00% | balanced | 1995 |
 | `session-004` | 3 | 302 | 302 | 0.00% | 0 | 100.00% | fast | 36 |
 
-### Router benchmark (source HEAD `3948a61720eab55359d85707c1b57ca722b5202b`, seed `42`)
+### Router benchmark (seed `42`)
 
-Measured by `CRE-W3A` with `cmd/router-bench` and copied from its seed `42` Markdown report. The source HEAD is the `CRE-W3A` head SHA recorded in that handoff. The run exited `0`.
+Reproduce with `go run ./cmd/router-bench --seed 42`. The values below are copied from its seed `42` Markdown report, which `main` at commit `3783848630f8c11b4ac81fa880fe432cbc7f5d2f` produces. The run exits `0`.
 
 | Metric | Router | Always-frontier |
 |---|---:|---:|

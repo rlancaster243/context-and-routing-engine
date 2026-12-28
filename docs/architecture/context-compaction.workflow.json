@@ -1,0 +1,321 @@
+{
+  "schema_version": 1,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Context Compaction & Lossless Retrieval Workflow",
+    "output": "context-compaction.html",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "compaction-path",
+        "label": "Compaction to assembly",
+        "focus": [
+          "pin_prefix",
+          "append_turn",
+          "watermark",
+          "compact",
+          "store_put",
+          "verify",
+          "prompt_out",
+          "ledger"
+        ],
+        "note": "Assemble or CompactIfNeeded triggers tiered compaction above HighWatermarkTokens and records to Ledger."
+      },
+      {
+        "id": "skip-and-abort",
+        "label": "Skip path and constraint abort",
+        "focus": [
+          "watermark",
+          "prompt_out",
+          "verify",
+          "abort_commit",
+          "ledger"
+        ],
+        "note": "At or below HighWatermarkTokens, compaction skips. Violations abort commit and still write to Ledger."
+      },
+      {
+        "id": "lossless-retrieval",
+        "label": "Caller lossless retrieval",
+        "focus": [
+          "store_put",
+          "retrieve"
+        ],
+        "note": "Callers invoke SessionManager.Retrieve(refID) independently to fetch exact UTF-8 payloads after full 64-hex SHA-256 verification."
+      }
+    ]
+  },
+  "lanes": [
+    {
+      "id": "caller",
+      "label": "Session Caller"
+    },
+    {
+      "id": "manager",
+      "label": "SessionManager"
+    },
+    {
+      "id": "storage",
+      "label": "Guard, Store & Ledger"
+    }
+  ],
+  "phases": [
+    {
+      "id": "intake",
+      "label": "Pin & Append",
+      "fromCol": 0,
+      "toCol": 1
+    },
+    {
+      "id": "compact_phase",
+      "label": "Watermark & Compact",
+      "fromCol": 2,
+      "toCol": 3,
+      "variant": "emphasis"
+    },
+    {
+      "id": "commit_phase",
+      "label": "Verify, Log & Retrieve",
+      "fromCol": 4,
+      "toCol": 5,
+      "variant": "dashed"
+    }
+  ],
+  "mainPath": [
+    "pin_prefix",
+    "append_turn",
+    "watermark",
+    "compact",
+    "verify",
+    "prompt_out"
+  ],
+  "nodes": [
+    {
+      "id": "pin_prefix",
+      "lane": "caller",
+      "col": 0,
+      "type": "frontend",
+      "label": "Pinned Prefix",
+      "sublabel": "system + baseline",
+      "tag": "immutable"
+    },
+    {
+      "id": "append_turn",
+      "lane": "caller",
+      "col": 1,
+      "type": "frontend",
+      "label": "AppendTurn",
+      "sublabel": "append window only"
+    },
+    {
+      "id": "prompt_out",
+      "lane": "caller",
+      "col": 5,
+      "type": "backend",
+      "label": "Assemble",
+      "sublabel": "AssembledPrompt"
+    },
+    {
+      "id": "watermark",
+      "lane": "manager",
+      "col": 1,
+      "type": "security",
+      "label": "Watermarks",
+      "sublabel": "> HighWatermark?"
+    },
+    {
+      "id": "compact",
+      "lane": "manager",
+      "col": 3,
+      "type": "backend",
+      "label": "Compact",
+      "sublabel": "Tiers 1-4 to low",
+      "tag": "protect recent"
+    },
+    {
+      "id": "verify",
+      "lane": "manager",
+      "col": 5,
+      "type": "security",
+      "label": "Verify",
+      "sublabel": "VerifyConstraints"
+    },
+    {
+      "id": "retrieve",
+      "lane": "storage",
+      "col": 0,
+      "type": "frontend",
+      "label": "Retrieve",
+      "sublabel": "caller Retrieve(refID)"
+    },
+    {
+      "id": "store_put",
+      "lane": "storage",
+      "col": 1,
+      "type": "database",
+      "label": "ArtifactStore",
+      "sublabel": "Put / Get SHA-256"
+    },
+    {
+      "id": "abort_commit",
+      "lane": "storage",
+      "col": 4,
+      "type": "security",
+      "label": "Abort Commit",
+      "sublabel": "restore window"
+    },
+    {
+      "id": "ledger",
+      "lane": "storage",
+      "col": 5,
+      "type": "database",
+      "label": "Ledger",
+      "sublabel": "RecordCompaction"
+    }
+  ],
+  "edges": [
+    {
+      "id": "pin-to-append",
+      "from": "pin_prefix",
+      "to": "append_turn"
+    },
+    {
+      "id": "caller-to-watermark",
+      "from": "append_turn",
+      "to": "watermark",
+      "label": "Assemble / Compact",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDx": -64,
+      "labelDy": 8
+    },
+    {
+      "id": "watermark-skip",
+      "from": "watermark",
+      "to": "prompt_out",
+      "label": "<= high (skip)",
+      "variant": "dashed",
+      "fromSide": "right",
+      "toSide": "left",
+      "via": [
+        [
+          295,
+          243
+        ],
+        [
+          295,
+          119
+        ]
+      ],
+      "labelSegment": 2,
+      "labelDy": -12
+    },
+    {
+      "id": "watermark-to-compact",
+      "from": "watermark",
+      "to": "compact",
+      "label": "> high",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left",
+      "labelDy": 16
+    },
+    {
+      "id": "compact-to-store",
+      "from": "compact",
+      "to": "store_put",
+      "label": "Put(raw)",
+      "fromSide": "bottom",
+      "toSide": "right",
+      "labelSegment": 1,
+      "labelDy": -12
+    },
+    {
+      "id": "retrieve-from-store",
+      "from": "retrieve",
+      "to": "store_put",
+      "label": "Get(refID)",
+      "variant": "dashed",
+      "labelDy": 52
+    },
+    {
+      "id": "compact-to-verify",
+      "from": "compact",
+      "to": "verify",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "verify-pass",
+      "from": "verify",
+      "to": "prompt_out",
+      "label": "ok",
+      "variant": "emphasis",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "labelDx": 18
+    },
+    {
+      "id": "verify-fail",
+      "from": "verify",
+      "to": "abort_commit",
+      "label": "violation",
+      "variant": "security",
+      "role": "error",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelSegment": 1,
+      "labelDx": -36,
+      "labelDy": -10
+    },
+    {
+      "id": "verify-to-ledger",
+      "from": "verify",
+      "to": "ledger",
+      "label": "record",
+      "variant": "dashed",
+      "fromSide": "right",
+      "toSide": "right",
+      "route": "outside-right",
+      "labelDx": 14
+    },
+    {
+      "id": "abort-to-ledger",
+      "from": "abort_commit",
+      "to": "ledger",
+      "label": "log abort",
+      "variant": "dashed",
+      "labelDy": 52
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Entry & Watermarks",
+      "items": [
+        "AppendTurn only appends to the working window",
+        "Assemble and CompactIfNeeded invoke compactIfNeededLocked",
+        "Projected tokens at or below HighWatermarkTokens skip compaction"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Compaction & Ledger",
+      "items": [
+        "Tiers 1-4 compact older tool outputs, turns, and refs to LowWatermarkTokens",
+        "VerifyConstraints checks byte-identity; violations abort and restore window",
+        "RecordCompaction logs both committed and aborted compaction attempts"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Lossless Retrieval",
+      "items": [
+        "ArtifactStore.Put keys evicted payloads by 16-hex SHA-256 prefix",
+        "Callers invoke SessionManager.Retrieve(refID) independently",
+        "ArtifactStore.Get verifies full 64-hex SHA-256 before returning UTF-8"
+      ]
+    }
+  ]
+}

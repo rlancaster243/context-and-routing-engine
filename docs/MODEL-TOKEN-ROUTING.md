@@ -1,6 +1,6 @@
-# Engineering fidelity plan: model and token routing
+# Model and token routing
 
-Drafted for owner review before committing to `.fidelity/plans/MODEL-TOKEN-ROUTING.md` in `context-and-routing-engine`.
+Specification for the routing engine in `pkg/routing/` and the `cmd/router-bench` benchmark in `context-and-routing-engine`.
 
 ## Why
 
@@ -34,8 +34,8 @@ Anyone who clones `context-and-routing-engine` can run `go test -race ./...` and
 
 - Both `cmd/router-bench` and `cmd/context-bench` accept `--seed` (`int64`, default `42`). The same seed and fixtures must produce byte-identical Markdown and JSON reports.
 - `MockProvider` returns simulated `LatencyMs int64` without sleeping. If a fixture defines a fixed non-negative `latency_ms`, use it. Otherwise compute `LatencyMs = base_latency_ms + int64(binary.BigEndian.Uint64(h[:8]) % uint64(jitter_ms+1))`, where `h = sha256(decimal seed + "\n" + request_id + "\n" + tier + "\n" + decimal attempt)`, and the fixture's `base_latency_ms` and `jitter_ms` are non-negative integers. A routing record's `latency_ms` is the sum across its attempts. Only optional live runs use wall-clock time.
-- Plan 1's `pkg/telemetry` provides the shared token estimator `EstimateTokens(text string) int64`, equal to `ceil(len(utf8_bytes)/4)`, implemented as `(int64(len(text)) + 3) / 4` (empty text is `0`). A prompt estimate is the sum of `EstimateTokens` over the system prompt and each message content.
-- Plan 1's `pkg/telemetry` provides the shared `NearestRank(values []int64, p int)` percentile helper. Sort `n` samples ascending as `x[0..n-1]`; the nearest-rank percentile is `x[ceil(p*n/100) - 1]` for `p = 50` and `p = 95`. An empty sample reports `null` in JSON and `n/a` in Markdown. Sort benchmark report entries by input order, not goroutine completion order.
+- `pkg/telemetry` provides the shared token estimator `EstimateTokens(text string) int64`, equal to `ceil(len(utf8_bytes)/4)`, implemented as `(int64(len(text)) + 3) / 4` (empty text is `0`). A prompt estimate is the sum of `EstimateTokens` over the system prompt and each message content.
+- `pkg/telemetry` provides the shared `NearestRank(values []int64, p int)` percentile helper. Sort `n` samples ascending as `x[0..n-1]`; the nearest-rank percentile is `x[ceil(p*n/100) - 1]` for `p = 50` and `p = 95`. An empty sample reports `null` in JSON and `n/a` in Markdown. Sort benchmark report entries by input order, not goroutine completion order.
 
 ## Concurrency tests
 
@@ -47,8 +47,8 @@ Anyone who clones `context-and-routing-engine` can run `go test -race ./...` and
 
 - Go 1.22+ using the Go standard library first; avoid heavy third-party frameworks so `go test -race ./...` and `go vet ./...` run cleanly on macOS and Linux with zero external services.
 - All automated tests and default benchmark runs must be 100% offline, deterministic, and $0 cost.
-- Plan 1 owns and writes only `pkg/telemetry/`, `pkg/routing/`, `cmd/router-bench/`, and `testdata/routing/`. Plan 2 owns and writes only `pkg/ctxengine/`, `cmd/context-bench/`, and `testdata/ctxengine/`. The two write sets are disjoint.
-- `pkg/telemetry/` contains only shared primitives (`Tier`, `TokenUsage`, generic JSONL ledger writer/reader helpers `AppendJSONL` and `ReadJSONL`, and the shared `EstimateTokens` and `NearestRank` helpers) plus routing's `RoutingRecord` / `RecordRouting`. Plan 2 defines `CompactionRecord` and `RecordCompaction` in `pkg/ctxengine/` and calls `pkg/telemetry`'s generic `AppendJSONL` helper.
+- Routing code lives in `pkg/routing/`, `cmd/router-bench/`, and `testdata/routing/`. Context code lives in `pkg/ctxengine/`, `cmd/context-bench/`, and `testdata/ctxengine/`. These two sets of paths are disjoint. Both build on the shared primitives in `pkg/telemetry/`.
+- `pkg/telemetry/` contains only shared primitives (`Tier`, `TokenUsage`, generic JSONL ledger writer/reader helpers `AppendJSONL` and `ReadJSONL`, and the shared `EstimateTokens` and `NearestRank` helpers) plus routing's `RoutingRecord` / `RecordRouting`. `pkg/ctxengine/` defines `CompactionRecord` and `RecordCompaction` and calls `pkg/telemetry`'s generic `AppendJSONL` helper.
 - `pkg/telemetry` imports neither `pkg/routing` nor `pkg/ctxengine`. `pkg/routing` and `pkg/ctxengine` import `pkg/telemetry` only among the project's packages and do not import each other. Callers/adapters at the application/CLI boundary map `ctxengine.AssembledPrompt` to `routing.Request`, including caller-supplied `MaxCostMicroUSD` and `MaxOutputTokens`.
 - Every exported package and CLI command must have concise, accurate help text and error messages. Both `cmd/router-bench` and `cmd/context-bench` use the same exit codes: `0` pass, `1` threshold/budget/policy violation, `2` usage/invalid input/I/O error. If both a `1` and a `2` condition occur, exit with `2`.
 
