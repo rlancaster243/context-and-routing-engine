@@ -97,8 +97,8 @@ Measured by `CRE-W3A` with `cmd/router-bench` and copied from its seed `42` Mark
 |---|---:|---:|
 | Requests | 9 | 9 |
 | Successful requests | 9 | 9 |
-| Total cost (micro-USD) | 1495 | 2283 |
-| Cost per successful task (micro-USD) | 167 | 254 |
+| Total cost (microUSD) | 1495 | 2283 |
+| Cost per successful task (microUSD) | 167 | 254 |
 | Success rate | 100% | 100% |
 | p50 latency (ms) | 78 | 150 |
 | p95 latency (ms) | 150 | 150 |
