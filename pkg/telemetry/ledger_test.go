@@ -188,8 +188,8 @@ func TestFileLedgerAppendRollback(t *testing.T) {
 			if closedFile == nil {
 				t.Fatal("append did not close the file")
 			}
-			if _, err := closedFile.Stat(); !errors.Is(err, os.ErrClosed) {
-				t.Fatalf("stat after close = %v, want closed file error", err)
+			if err := closedFile.Close(); !errors.Is(err, os.ErrClosed) {
+				t.Fatalf("close after rollback = %v, want closed file error", err)
 			}
 			got, err := os.ReadFile(path)
 			if err != nil || string(got) != original {
