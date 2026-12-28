@@ -1,0 +1,4280 @@
+{
+  "seed": 42,
+  "synthetic": true,
+  "scenarios": [
+    {
+      "scenario_id": "per-request-spend-exact-cap",
+      "concurrent": false,
+      "BudgetPolicy": {
+        "PerRequestMaxMicroUSD": 106,
+        "PerRunMaxMicroUSD": 5000000,
+        "PerRequestMaxTokens": 10000,
+        "PerRunMaxTokens": 100000,
+        "MaxRetries": 1,
+        "DowngradeOnCap": false
+      },
+      "requests": [
+        {
+          "Request": {
+            "ID": "req-b-001",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 20,
+                "cached_tokens": 4,
+                "output_tokens": 8
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": "fast",
+            "fallback_chain": [],
+            "succeeded": true,
+            "error": null,
+            "exit_code": 0,
+            "cost_micro_usd": 10,
+            "latency_ms": 23
+          }
+        }
+      ],
+      "expected_exit_code": 0
+    },
+    {
+      "scenario_id": "per-request-spend-one-above-cap",
+      "concurrent": false,
+      "BudgetPolicy": {
+        "PerRequestMaxMicroUSD": 105,
+        "PerRunMaxMicroUSD": 5000000,
+        "PerRequestMaxTokens": 10000,
+        "PerRunMaxTokens": 100000,
+        "MaxRetries": 1,
+        "DowngradeOnCap": false
+      },
+      "requests": [
+        {
+          "Request": {
+            "ID": "req-b-002",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": false,
+            "error": "ErrBudgetExceeded",
+            "exit_code": 1,
+            "cost_micro_usd": 0,
+            "latency_ms": 0
+          }
+        }
+      ],
+      "expected_exit_code": 1
+    },
+    {
+      "scenario_id": "per-request-tokens-exact-cap",
+      "concurrent": false,
+      "BudgetPolicy": {
+        "PerRequestMaxMicroUSD": 100000,
+        "PerRunMaxMicroUSD": 5000000,
+        "PerRequestMaxTokens": 142,
+        "PerRunMaxTokens": 100000,
+        "MaxRetries": 1,
+        "DowngradeOnCap": false
+      },
+      "requests": [
+        {
+          "Request": {
+            "ID": "req-b-003",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 20,
+                "cached_tokens": 4,
+                "output_tokens": 8
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": "fast",
+            "fallback_chain": [],
+            "succeeded": true,
+            "error": null,
+            "exit_code": 0,
+            "cost_micro_usd": 10,
+            "latency_ms": 28
+          }
+        }
+      ],
+      "expected_exit_code": 0
+    },
+    {
+      "scenario_id": "per-request-tokens-one-above-cap",
+      "concurrent": false,
+      "BudgetPolicy": {
+        "PerRequestMaxMicroUSD": 100000,
+        "PerRunMaxMicroUSD": 5000000,
+        "PerRequestMaxTokens": 141,
+        "PerRunMaxTokens": 100000,
+        "MaxRetries": 1,
+        "DowngradeOnCap": false
+      },
+      "requests": [
+        {
+          "Request": {
+            "ID": "req-b-004",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": false,
+            "error": "ErrBudgetExceeded",
+            "exit_code": 1,
+            "cost_micro_usd": 0,
+            "latency_ms": 0
+          }
+        }
+      ],
+      "expected_exit_code": 1
+    },
+    {
+      "scenario_id": "per-run-spend-exact-cap",
+      "concurrent": false,
+      "BudgetPolicy": {
+        "PerRequestMaxMicroUSD": 100000,
+        "PerRunMaxMicroUSD": 106,
+        "PerRequestMaxTokens": 10000,
+        "PerRunMaxTokens": 100000,
+        "MaxRetries": 1,
+        "DowngradeOnCap": false
+      },
+      "requests": [
+        {
+          "Request": {
+            "ID": "req-b-005",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 20,
+                "cached_tokens": 4,
+                "output_tokens": 8
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": "fast",
+            "fallback_chain": [],
+            "succeeded": true,
+            "error": null,
+            "exit_code": 0,
+            "cost_micro_usd": 10,
+            "latency_ms": 26
+          }
+        }
+      ],
+      "expected_exit_code": 0
+    },
+    {
+      "scenario_id": "per-run-spend-one-above-cap",
+      "concurrent": false,
+      "BudgetPolicy": {
+        "PerRequestMaxMicroUSD": 100000,
+        "PerRunMaxMicroUSD": 105,
+        "PerRequestMaxTokens": 10000,
+        "PerRunMaxTokens": 100000,
+        "MaxRetries": 1,
+        "DowngradeOnCap": false
+      },
+      "requests": [
+        {
+          "Request": {
+            "ID": "req-b-006",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": false,
+            "error": "ErrBudgetExceeded",
+            "exit_code": 1,
+            "cost_micro_usd": 0,
+            "latency_ms": 0
+          }
+        }
+      ],
+      "expected_exit_code": 1
+    },
+    {
+      "scenario_id": "per-run-tokens-exact-cap",
+      "concurrent": false,
+      "BudgetPolicy": {
+        "PerRequestMaxMicroUSD": 100000,
+        "PerRunMaxMicroUSD": 5000000,
+        "PerRequestMaxTokens": 10000,
+        "PerRunMaxTokens": 142,
+        "MaxRetries": 1,
+        "DowngradeOnCap": false
+      },
+      "requests": [
+        {
+          "Request": {
+            "ID": "req-b-007",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 20,
+                "cached_tokens": 4,
+                "output_tokens": 8
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": "fast",
+            "fallback_chain": [],
+            "succeeded": true,
+            "error": null,
+            "exit_code": 0,
+            "cost_micro_usd": 10,
+            "latency_ms": 23
+          }
+        }
+      ],
+      "expected_exit_code": 0
+    },
+    {
+      "scenario_id": "per-run-tokens-one-above-cap",
+      "concurrent": false,
+      "BudgetPolicy": {
+        "PerRequestMaxMicroUSD": 100000,
+        "PerRunMaxMicroUSD": 5000000,
+        "PerRequestMaxTokens": 10000,
+        "PerRunMaxTokens": 141,
+        "MaxRetries": 1,
+        "DowngradeOnCap": false
+      },
+      "requests": [
+        {
+          "Request": {
+            "ID": "req-b-008",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": false,
+            "error": "ErrBudgetExceeded",
+            "exit_code": 1,
+            "cost_micro_usd": 0,
+            "latency_ms": 0
+          }
+        }
+      ],
+      "expected_exit_code": 1
+    },
+    {
+      "scenario_id": "request-max-cost-exact-cap",
+      "concurrent": false,
+      "BudgetPolicy": {
+        "PerRequestMaxMicroUSD": 100000,
+        "PerRunMaxMicroUSD": 5000000,
+        "PerRequestMaxTokens": 10000,
+        "PerRunMaxTokens": 100000,
+        "MaxRetries": 1,
+        "DowngradeOnCap": false
+      },
+      "requests": [
+        {
+          "Request": {
+            "ID": "req-b-009",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 106,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 20,
+                "cached_tokens": 4,
+                "output_tokens": 8
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": "fast",
+            "fallback_chain": [],
+            "succeeded": true,
+            "error": null,
+            "exit_code": 0,
+            "cost_micro_usd": 10,
+            "latency_ms": 22
+          }
+        }
+      ],
+      "expected_exit_code": 0
+    },
+    {
+      "scenario_id": "request-max-cost-below-policy-cap",
+      "concurrent": false,
+      "BudgetPolicy": {
+        "PerRequestMaxMicroUSD": 100000,
+        "PerRunMaxMicroUSD": 5000000,
+        "PerRequestMaxTokens": 10000,
+        "PerRunMaxTokens": 100000,
+        "MaxRetries": 1,
+        "DowngradeOnCap": false
+      },
+      "requests": [
+        {
+          "Request": {
+            "ID": "req-b-010",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 10,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": false,
+            "error": "ErrBudgetExceeded",
+            "exit_code": 1,
+            "cost_micro_usd": 0,
+            "latency_ms": 0
+          }
+        }
+      ],
+      "expected_exit_code": 1
+    },
+    {
+      "scenario_id": "downgrade-on-cap-to-fast",
+      "concurrent": false,
+      "BudgetPolicy": {
+        "PerRequestMaxMicroUSD": 200,
+        "PerRunMaxMicroUSD": 5000000,
+        "PerRequestMaxTokens": 10000,
+        "PerRunMaxTokens": 100000,
+        "MaxRetries": 1,
+        "DowngradeOnCap": true
+      },
+      "requests": [
+        {
+          "Request": {
+            "ID": "req-b-011",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "medium",
+            "Risk": "medium",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 20,
+                "cached_tokens": 4,
+                "output_tokens": 8
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "balanced",
+            "selected_tier": "fast",
+            "fallback_chain": [
+              "fast"
+            ],
+            "succeeded": true,
+            "error": null,
+            "exit_code": 0,
+            "cost_micro_usd": 10,
+            "latency_ms": 26
+          }
+        }
+      ],
+      "expected_exit_code": 0
+    },
+    {
+      "scenario_id": "downgrade-no-cheaper-tier-fits",
+      "concurrent": false,
+      "BudgetPolicy": {
+        "PerRequestMaxMicroUSD": 105,
+        "PerRunMaxMicroUSD": 5000000,
+        "PerRequestMaxTokens": 10000,
+        "PerRunMaxTokens": 100000,
+        "MaxRetries": 1,
+        "DowngradeOnCap": true
+      },
+      "requests": [
+        {
+          "Request": {
+            "ID": "req-b-012",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": false,
+            "error": "ErrBudgetExceeded",
+            "exit_code": 1,
+            "cost_micro_usd": 0,
+            "latency_ms": 0
+          }
+        }
+      ],
+      "expected_exit_code": 1
+    },
+    {
+      "scenario_id": "downgrade-frontier-skips-balanced",
+      "concurrent": false,
+      "BudgetPolicy": {
+        "PerRequestMaxMicroUSD": 200,
+        "PerRunMaxMicroUSD": 5000000,
+        "PerRequestMaxTokens": 10000,
+        "PerRunMaxTokens": 100000,
+        "MaxRetries": 1,
+        "DowngradeOnCap": true
+      },
+      "requests": [
+        {
+          "Request": {
+            "ID": "req-b-013",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "high",
+            "Risk": "high",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 20,
+                "cached_tokens": 4,
+                "output_tokens": 8
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "frontier",
+            "selected_tier": "fast",
+            "fallback_chain": [
+              "fast"
+            ],
+            "succeeded": true,
+            "error": null,
+            "exit_code": 0,
+            "cost_micro_usd": 10,
+            "latency_ms": 29
+          }
+        }
+      ],
+      "expected_exit_code": 0
+    },
+    {
+      "scenario_id": "cap-blocks-retry",
+      "concurrent": false,
+      "BudgetPolicy": {
+        "PerRequestMaxMicroUSD": 150,
+        "PerRunMaxMicroUSD": 5000000,
+        "PerRequestMaxTokens": 10000,
+        "PerRunMaxTokens": 100000,
+        "MaxRetries": 1,
+        "DowngradeOnCap": false
+      },
+      "requests": [
+        {
+          "Request": {
+            "ID": "req-b-014",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "timeout",
+              "http_status": null,
+              "usage": null,
+              "content": ""
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": "fast",
+            "fallback_chain": [],
+            "succeeded": false,
+            "error": "ErrBudgetExceeded",
+            "exit_code": 1,
+            "cost_micro_usd": 106,
+            "latency_ms": 29
+          }
+        }
+      ],
+      "expected_exit_code": 1
+    },
+    {
+      "scenario_id": "cap-blocks-fallback",
+      "concurrent": false,
+      "BudgetPolicy": {
+        "PerRequestMaxMicroUSD": 100000,
+        "PerRunMaxMicroUSD": 200,
+        "PerRequestMaxTokens": 10000,
+        "PerRunMaxTokens": 100000,
+        "MaxRetries": 0,
+        "DowngradeOnCap": false
+      },
+      "requests": [
+        {
+          "Request": {
+            "ID": "req-b-015",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "timeout",
+              "http_status": null,
+              "usage": null,
+              "content": ""
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": "fast",
+            "fallback_chain": [],
+            "succeeded": false,
+            "error": "ErrBudgetExceeded",
+            "exit_code": 1,
+            "cost_micro_usd": 106,
+            "latency_ms": 21
+          }
+        }
+      ],
+      "expected_exit_code": 1
+    },
+    {
+      "scenario_id": "downgrade-after-blocked-retry",
+      "concurrent": false,
+      "BudgetPolicy": {
+        "PerRequestMaxMicroUSD": 700,
+        "PerRunMaxMicroUSD": 5000000,
+        "PerRequestMaxTokens": 10000,
+        "PerRunMaxTokens": 100000,
+        "MaxRetries": 1,
+        "DowngradeOnCap": true
+      },
+      "requests": [
+        {
+          "Request": {
+            "ID": "req-b-016",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "medium",
+            "Risk": "medium",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "balanced",
+              "attempt": 1,
+              "outcome": "timeout",
+              "http_status": null,
+              "usage": null,
+              "content": ""
+            },
+            {
+              "tier": "fast",
+              "attempt": 2,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 20,
+                "cached_tokens": 4,
+                "output_tokens": 8
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "balanced",
+            "selected_tier": "fast",
+            "fallback_chain": [
+              "fast"
+            ],
+            "succeeded": true,
+            "error": null,
+            "exit_code": 0,
+            "cost_micro_usd": 536,
+            "latency_ms": 101
+          }
+        }
+      ],
+      "expected_exit_code": 0
+    },
+    {
+      "scenario_id": "concurrent-per-run-spend-cap",
+      "concurrent": true,
+      "BudgetPolicy": {
+        "PerRequestMaxMicroUSD": 100000,
+        "PerRunMaxMicroUSD": 3392,
+        "PerRequestMaxTokens": 10000,
+        "PerRunMaxTokens": 100000,
+        "MaxRetries": 1,
+        "DowngradeOnCap": false
+      },
+      "requests": [
+        {
+          "Request": {
+            "ID": "req-b-101",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-102",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-103",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-104",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-105",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-106",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-107",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-108",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-109",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-110",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-111",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-112",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-113",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-114",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-115",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-116",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-117",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-118",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-119",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-120",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-121",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-122",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-123",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-124",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-125",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-126",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-127",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-128",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-129",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-130",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-131",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-132",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-133",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-134",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-135",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-136",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-137",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-138",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-139",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-140",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        }
+      ],
+      "expected_exit_code": 1,
+      "invariants": {
+        "binding_cap": "PerRunMaxMicroUSD",
+        "binding_cap_value": 3392,
+        "reservation_per_request": {
+          "cost_micro_usd": 106,
+          "tokens": 142
+        },
+        "max_admitted_requests": 32,
+        "admitted_reservations_never_exceed_cap": true,
+        "excess_requests": "rejected",
+        "final_settled_counters_equal_ledger_totals": true,
+        "outstanding_reservations_at_end": 0,
+        "report_order": "input"
+      }
+    },
+    {
+      "scenario_id": "concurrent-per-run-token-cap",
+      "concurrent": true,
+      "BudgetPolicy": {
+        "PerRequestMaxMicroUSD": 100000,
+        "PerRunMaxMicroUSD": 5000000,
+        "PerRequestMaxTokens": 10000,
+        "PerRunMaxTokens": 4544,
+        "MaxRetries": 1,
+        "DowngradeOnCap": false
+      },
+      "requests": [
+        {
+          "Request": {
+            "ID": "req-b-201",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-202",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-203",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-204",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-205",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-206",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-207",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-208",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-209",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-210",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-211",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-212",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-213",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-214",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-215",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-216",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-217",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-218",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-219",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-220",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-221",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-222",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-223",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-224",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-225",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-226",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-227",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-228",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-229",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-230",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-231",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-232",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-233",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-234",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-235",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        },
+        {
+          "Request": {
+            "ID": "req-b-236",
+            "SystemPrefix": "Answer with synthetic text.",
+            "Messages": [
+              {
+                "Role": "user",
+                "Content": "Return the synthetic token."
+              }
+            ],
+            "Difficulty": "low",
+            "Risk": "low",
+            "MaxCostMicroUSD": 100000,
+            "MaxOutputTokens": 128
+          },
+          "validator": {
+            "required_content": "OK"
+          },
+          "provider_script": [
+            {
+              "tier": "fast",
+              "attempt": 1,
+              "outcome": "success",
+              "http_status": 200,
+              "usage": {
+                "input_tokens": 14,
+                "cached_tokens": 0,
+                "output_tokens": 128
+              },
+              "content": "OK"
+            }
+          ],
+          "expected": {
+            "status": "INFERRED",
+            "initial_tier": "fast",
+            "selected_tier": null,
+            "fallback_chain": [],
+            "succeeded": null,
+            "error": null,
+            "exit_code": null,
+            "cost_micro_usd": null,
+            "latency_ms": null
+          }
+        }
+      ],
+      "expected_exit_code": 1,
+      "invariants": {
+        "binding_cap": "PerRunMaxTokens",
+        "binding_cap_value": 4544,
+        "reservation_per_request": {
+          "cost_micro_usd": 106,
+          "tokens": 142
+        },
+        "max_admitted_requests": 32,
+        "admitted_reservations_never_exceed_cap": true,
+        "excess_requests": "rejected",
+        "final_settled_counters_equal_ledger_totals": true,
+        "outstanding_reservations_at_end": 0,
+        "report_order": "input"
+      }
+    }
+  ]
+}

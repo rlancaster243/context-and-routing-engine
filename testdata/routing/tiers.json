@@ -1,0 +1,30 @@
+{
+  "seed": 42,
+  "synthetic": true,
+  "tiers": [
+    {
+      "tier": "fast",
+      "input_micro_usd_per_million": 200000,
+      "cached_input_micro_usd_per_million": 50000,
+      "output_micro_usd_per_million": 800000,
+      "base_latency_ms": 20,
+      "jitter_ms": 10
+    },
+    {
+      "tier": "balanced",
+      "input_micro_usd_per_million": 1000000,
+      "cached_input_micro_usd_per_million": 250000,
+      "output_micro_usd_per_million": 4000000,
+      "base_latency_ms": 60,
+      "jitter_ms": 20
+    },
+    {
+      "tier": "frontier",
+      "input_micro_usd_per_million": 5000000,
+      "cached_input_micro_usd_per_million": 1250000,
+      "output_micro_usd_per_million": 15000000,
+      "base_latency_ms": 150,
+      "jitter_ms": 0
+    }
+  ]
+}

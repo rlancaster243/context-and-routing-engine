@@ -1,0 +1,134 @@
+{
+  "seed": 42,
+  "synthetic": true,
+  "cases": [
+    {
+      "case_id": "artifact-get-tool-output-roundtrip",
+      "operation": "Get",
+      "kind": "tool_output",
+      "content": "Synthetic tool output artifact with multibyte text: 日本語 🧪",
+      "stored_content": "Synthetic tool output artifact with multibyte text: 日本語 🧪",
+      "reference": {
+        "ref_id": "1bfd859ac40a9d00",
+        "kind": "tool_output",
+        "summary": "Synthetic tool output artifact.",
+        "original_tokens": 17,
+        "sha256": "1bfd859ac40a9d00cc924b8620d6ff225cbb74d295e05949cd50a79224e8a0fe"
+      },
+      "expected_error": null,
+      "expected_exit_code": 0
+    },
+    {
+      "case_id": "artifact-get-turn-roundtrip",
+      "operation": "Get",
+      "kind": "turn",
+      "content": "Synthetic turn artifact content.",
+      "stored_content": "Synthetic turn artifact content.",
+      "reference": {
+        "ref_id": "c728e159ac05bcb2",
+        "kind": "turn",
+        "summary": "Synthetic turn artifact.",
+        "original_tokens": 8,
+        "sha256": "c728e159ac05bcb289225d495b6e929938b9830d1e4995c9375c4a066741cb84"
+      },
+      "expected_error": null,
+      "expected_exit_code": 0
+    },
+    {
+      "case_id": "artifact-put-identical-content",
+      "operation": "Put",
+      "kind": "tool_output",
+      "content": "Synthetic tool output artifact with multibyte text: 日本語 🧪",
+      "stored_content": "Synthetic tool output artifact with multibyte text: 日本語 🧪",
+      "reference": {
+        "ref_id": "1bfd859ac40a9d00",
+        "kind": "tool_output",
+        "summary": "Synthetic tool output artifact.",
+        "original_tokens": 17,
+        "sha256": "1bfd859ac40a9d00cc924b8620d6ff225cbb74d295e05949cd50a79224e8a0fe"
+      },
+      "expected_error": null,
+      "expected_exit_code": 0
+    },
+    {
+      "case_id": "artifact-get-corrupt",
+      "operation": "Get",
+      "kind": "tool_output",
+      "content": "Synthetic canonical artifact content for corruption.",
+      "stored_content": "Synthetic corrupted artifact bytes.",
+      "reference": {
+        "ref_id": "b52aaf396da1a727",
+        "kind": "tool_output",
+        "summary": "Synthetic canonical artifact.",
+        "original_tokens": 13,
+        "sha256": "b52aaf396da1a72785baf34cddcbf5b00cebe9ea797e07f38f0a1128037188c7"
+      },
+      "expected_error": "ErrArtifactCorrupt",
+      "expected_exit_code": 2
+    },
+    {
+      "case_id": "artifact-get-missing",
+      "operation": "Get",
+      "kind": "turn",
+      "content": "Synthetic artifact that is not in the store.",
+      "stored_content": null,
+      "reference": {
+        "ref_id": "62158a13e1d5980e",
+        "kind": "turn",
+        "summary": "Synthetic missing artifact.",
+        "original_tokens": 11,
+        "sha256": "62158a13e1d5980eb2e3ae0b16edbd216b59334d2b43aa1ba63f06378034b01e"
+      },
+      "expected_error": "ErrArtifactCorrupt",
+      "expected_exit_code": 2
+    },
+    {
+      "case_id": "artifact-put-collision-ref-id-different-hash",
+      "operation": "Put",
+      "kind": "tool_output",
+      "content": "Synthetic incoming payload for a reference-id collision.",
+      "stored_content": "Synthetic preloaded payload with a different full hash.",
+      "reference": {
+        "ref_id": "2f2e7053aebd86a5",
+        "kind": "tool_output",
+        "summary": "Synthetic incoming artifact.",
+        "original_tokens": 14,
+        "sha256": "2f2e7053aebd86a52f93d5c20b217f5198226a0c0f6417e09e3f7f8ed3f4c047"
+      },
+      "preloaded_reference": {
+        "ref_id": "2f2e7053aebd86a5",
+        "kind": "tool_output",
+        "summary": "Synthetic preloaded artifact with a different full hash.",
+        "original_tokens": 14,
+        "sha256": "44288c8f78e17e262b11846b5a6f032de52efd2471ed795190010b64f688e0d6"
+      },
+      "injected_test_state": true,
+      "expected_error": "ErrArtifactCollision",
+      "expected_exit_code": 1
+    },
+    {
+      "case_id": "artifact-put-collision-ref-id-same-hash",
+      "operation": "Put",
+      "kind": "turn",
+      "content": "Synthetic incoming payload with a matching recorded hash.",
+      "stored_content": "Synthetic different bytes stored under the same recorded hash.",
+      "reference": {
+        "ref_id": "91775bad07e2af77",
+        "kind": "turn",
+        "summary": "Synthetic incoming turn artifact.",
+        "original_tokens": 15,
+        "sha256": "91775bad07e2af77f5a772c1625c469874011668ff0207eababcfddfe5b2e93a"
+      },
+      "preloaded_reference": {
+        "ref_id": "91775bad07e2af77",
+        "kind": "turn",
+        "summary": "Synthetic preloaded artifact with a matching recorded hash.",
+        "original_tokens": 16,
+        "sha256": "91775bad07e2af77f5a772c1625c469874011668ff0207eababcfddfe5b2e93a"
+      },
+      "injected_test_state": true,
+      "expected_error": "ErrArtifactCollision",
+      "expected_exit_code": 1
+    }
+  ]
+}
