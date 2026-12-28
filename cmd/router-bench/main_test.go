@@ -334,6 +334,38 @@ func TestUsageAndOutputs(t *testing.T) {
 	}
 }
 
+func TestOutputRejectsTrailingSeparators(t *testing.T) {
+	for _, formats := range [][2]string{{"json", "md"}, {"md", "json"}} {
+		for _, separator := range []string{"/", "\\"} {
+			t.Run(formats[0]+fmt.Sprintf("/%q", separator), func(t *testing.T) {
+				dir := t.TempDir()
+				badName := "report." + formats[0]
+				goodName := "report." + formats[1]
+				goodPath := filepath.Join(dir, goodName)
+				original := []byte("existing report")
+				write(t, goodPath, original)
+
+				out, _ := invoke(t, 2,
+					"--"+formats[0]+"-out", filepath.Join(dir, badName)+separator,
+					"--"+formats[1]+"-out", goodPath)
+				if out != "" {
+					t.Errorf("unexpected stdout: %s", out)
+				}
+				entries, err := os.ReadDir(dir)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if len(entries) != 1 || entries[0].Name() != goodName {
+					t.Fatalf("unexpected output directory entries: %v", entries)
+				}
+				if !bytes.Equal(read(t, goodPath), original) {
+					t.Fatal("existing report was modified")
+				}
+			})
+		}
+	}
+}
+
 func TestUnusableOutputPreservesOtherReport(t *testing.T) {
 	for _, badFormat := range []string{"md", "json"} {
 		t.Run(badFormat, func(t *testing.T) {

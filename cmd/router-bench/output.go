@@ -33,6 +33,9 @@ func checkDestinations(outputs []destination, inputs []string) error {
 		if output.path == "" {
 			continue
 		}
+		if strings.HasSuffix(output.path, "/") || strings.HasSuffix(output.path, "\\") {
+			return fmt.Errorf("output %q ends with a path separator", output.path)
+		}
 		current := identifyPath(output.path)
 		for _, other := range seen {
 			aliases, err := current.aliases(other)
