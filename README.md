@@ -67,7 +67,7 @@ The CLI simulates the fixture `mutation` field (`constraint_id`, `action` of `dr
 
 ### Context benchmark (source HEAD `6914d977be46ea39cd861a94299745e163697e54`, seed `42`)
 
-Measured with `go run ./cmd/context-bench --seed 42` on `testdata/ctxengine/benchmark.json`. The source HEAD is the commit that added `cmd/context-bench/`. Later commits on this branch add the README and a simulated fixture `mutation` for retention checks. The mutation simulation only affects sessions with a non-null `mutation`, and `benchmark.json` has none. Re-running at the final branch HEAD produces byte-identical seed `42` reports for `benchmark.json`. Two runs produced byte-identical Markdown and JSON reports. The run exited `0`.
+Measured with `go run ./cmd/context-bench --seed 42` on `testdata/ctxengine/benchmark.json`. The source HEAD is the commit that added `cmd/context-bench/`. Later commits on this branch add the README, simulated fixture mutations, and error-path and partial-session fixes. None of these later changes alters any `benchmark.json` output. Re-running at the final branch HEAD produces byte-identical seed `42` reports for `benchmark.json`. Two runs produced byte-identical Markdown and JSON reports. The run exited `0`.
 
 | Metric | Raw | Compacted |
 |---|---|---|
