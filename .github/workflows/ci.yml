@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  go-ci:
+    name: Go vet and race tests (offline)
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: "1"
+      GOPROXY: "off"
+      GOTOOLCHAIN: "local"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Verify stdlib-only go.mod
+        run: |
+          set -eu
+          if grep -Eq '^[[:space:]]*require([[:space:]]|\()' go.mod; then
+            echo "ERROR: External dependencies are not allowed in go.mod (stdlib-only)."
+            exit 1
+          fi
+          if [ -f go.sum ] && [ -s go.sum ]; then
+            echo "ERROR: Non-empty go.sum found (stdlib-only)."
+            exit 1
+          fi
+          echo "OK: go.mod is stdlib-only."
+
+      - name: Run go vet and go test -race offline
+        run: |
+          set -eu
+          unset OPENAI_API_KEY ANTHROPIC_API_KEY GEMINI_API_KEY GOOGLE_API_KEY \
+                XAI_API_KEY SUBQ_API_KEY DEEPSEEK_API_KEY OPENROUTER_API_KEY
+
+          go_files=$(find . -type f -name '*.go' -not -path './.git/*' | wc -l | tr -d ' ')
+          echo "Found ${go_files} Go source file(s)."
+          if [ "${go_files}" -eq 0 ]; then
+            echo "Zero Go files in empty-seed repository; skipping go vet and go test -race until Go packages exist."
+            exit 0
+          fi
+
+          run_checks() {
+            go vet ./...
+            go test -race ./...
+          }
+
+          if unshare -rn true 2>/dev/null; then
+            echo "Running checks inside unprivileged network namespace (unshare -rn, loopback only)."
+            unshare -rn -- sh -eu -c 'ip link set lo up && go vet ./... && go test -race ./...'
+          elif sudo -n unshare -n true 2>/dev/null; then
+            echo "Running checks inside isolated network namespace (sudo unshare -n, loopback only)."
+            sudo -n --preserve-env=PATH,HOME,GOPATH,GOCACHE,CGO_ENABLED,GOPROXY,GOTOOLCHAIN \
+              unshare -n -- sh -eu -c 'ip link set lo up && go vet ./... && go test -race ./...'
+          else
+            echo "ERROR: Could not create isolated network namespace for offline check."
+            exit 1
+          fi
