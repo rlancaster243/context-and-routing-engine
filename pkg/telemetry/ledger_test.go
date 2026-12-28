@@ -9,7 +9,9 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"sync"
+	"syscall"
 	"testing"
 )
 
@@ -106,19 +108,20 @@ func TestFileLedger(t *testing.T) {
 	if err := os.Remove(path); err != nil {
 		t.Fatal(err)
 	}
-	if err := l.AppendJSONL(json.RawMessage(`{"step":3}`)); err == nil {
-		t.Fatal("expected append to fail after file removal")
+	if err := l.AppendJSONL(json.RawMessage(`{"step":3}`)); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("append after removal = %v, want file not found", err)
 	}
 	assertExport(t, l, `[{"step":1},{"step":2}]`)
 }
 
-func TestFileLedgerAppendFailure(t *testing.T) {
+func TestFileLedgerAppendRollback(t *testing.T) {
 	injected := errors.New("injected I/O failure")
 	for _, tc := range []struct {
-		name  string
-		write func(*os.File, []byte) (int, error)
-		close func(*os.File) error
-		want  error
+		name     string
+		write    func(*os.File, []byte) (int, error)
+		sync     func(*os.File) error
+		truncate func(*os.File, int64) error
+		want     error
 	}{
 		{
 			name: "partial write with error",
@@ -136,67 +139,68 @@ func TestFileLedgerAppendFailure(t *testing.T) {
 			want: io.ErrShortWrite,
 		},
 		{
-			name: "close error",
-			close: func(f *os.File) error {
-				return errors.Join(f.Close(), injected)
+			name: "sync error",
+			sync: func(*os.File) error { return injected },
+			want: injected,
+		},
+		{
+			name: "reopen after truncate failure",
+			sync: func(*os.File) error { return injected },
+			truncate: func(*os.File, int64) error {
+				return os.ErrPermission
 			},
 			want: injected,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			dir := t.TempDir()
-			path := filepath.Join(dir, "ledger.jsonl")
+			path := filepath.Join(t.TempDir(), "ledger.jsonl")
 			const original = " \t{\"step\":1} \r\n"
 			const originalExport = "[ \t{\"step\":1} \r]"
 			if err := os.WriteFile(path, []byte(original), 0600); err != nil {
 				t.Fatal(err)
 			}
 			l := openTestLedger(t, path)
-			originalFile, err := os.Open(path)
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer originalFile.Close()
-			before, err := originalFile.Stat()
-			if err != nil {
-				t.Fatal(err)
-			}
-			write, close := writeLedgerFile, closeLedgerFile
+			write, syncFile, closeFile := writeLedgerFile, syncLedgerFile, closeLedgerFile
+			truncate := truncateLedgerFile
 			t.Cleanup(func() {
-				writeLedgerFile, closeLedgerFile = write, close
+				writeLedgerFile, syncLedgerFile, closeLedgerFile = write, syncFile, closeFile
+				truncateLedgerFile = truncate
 			})
+			if tc.truncate != nil {
+				truncateLedgerFile = tc.truncate
+			}
 			if tc.write != nil {
 				writeLedgerFile = tc.write
 			}
-			if tc.close != nil {
-				closeLedgerFile = tc.close
+			if tc.sync != nil {
+				syncLedgerFile = tc.sync
 			}
-			err = l.AppendJSONL(json.RawMessage(`{"step":2}`))
-			if !errors.Is(err, tc.want) {
-				t.Fatalf("append error = %v, want %v", err, tc.want)
+			var closedFile *os.File
+			closeLedgerFile = func(f *os.File) error {
+				closedFile = f
+				return closeFile(f)
 			}
 
+			record := json.RawMessage(`{"step":2}`)
+			if err := l.AppendJSONL(record); !errors.Is(err, tc.want) {
+				t.Fatalf("append error = %v, want %v", err, tc.want)
+			}
+			if closedFile == nil {
+				t.Fatal("append did not close the file")
+			}
+			if _, err := closedFile.Stat(); !errors.Is(err, os.ErrClosed) {
+				t.Fatalf("stat after close = %v, want closed file error", err)
+			}
 			got, err := os.ReadFile(path)
 			if err != nil || string(got) != original {
-				t.Fatalf("file = %q, %v; want %q", got, err, original)
-			}
-			current, err := os.Stat(path)
-			if err != nil || !os.SameFile(before, current) {
-				t.Fatalf("failed append changed original file identity: %v", err)
-			}
-			inodeData, err := io.ReadAll(originalFile)
-			if err != nil || string(inodeData) != original {
-				t.Fatalf("original inode = %q, %v; want %q", inodeData, err, original)
+				t.Fatalf("file after rollback = %q, %v; want %q", got, err, original)
 			}
 			assertExport(t, l, originalExport)
 			assertExport(t, openTestLedger(t, path), originalExport)
-			entries, err := os.ReadDir(dir)
-			if err != nil || len(entries) != 1 {
-				t.Fatalf("directory entries = %v, %v; want only the ledger", entries, err)
-			}
 
-			writeLedgerFile, closeLedgerFile = write, close
-			if err := l.AppendJSONL(json.RawMessage(`{"step":2}`)); err != nil {
+			writeLedgerFile, syncLedgerFile, closeLedgerFile = write, syncFile, closeFile
+			truncateLedgerFile = truncate
+			if err := l.AppendJSONL(record); err != nil {
 				t.Fatal(err)
 			}
 			const retried = "[ \t{\"step\":1} \r,{\"step\":2}]"
@@ -206,39 +210,189 @@ func TestFileLedgerAppendFailure(t *testing.T) {
 	}
 }
 
-func TestFileLedgerPreservesOwnershipAndPermissions(t *testing.T) {
+func TestFileLedgerAppendCloseError(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "ledger.jsonl")
+	const original = "{\"step\":1}\n"
+	if err := os.WriteFile(path, []byte(original), 0600); err != nil {
+		t.Fatal(err)
+	}
 	l := openTestLedger(t, path)
+	injected := errors.New("injected close failure")
+	closeFile := closeLedgerFile
+	t.Cleanup(func() { closeLedgerFile = closeFile })
+	closeLedgerFile = func(f *os.File) error {
+		return errors.Join(closeFile(f), injected)
+	}
+	record := json.RawMessage(`{"step":2}`)
+	if err := l.AppendJSONL(record); !errors.Is(err, injected) {
+		t.Fatalf("append error = %v, want %v", err, injected)
+	}
+	assertExport(t, l, `[{"step":1}]`)
+	got, err := os.ReadFile(path)
+	if err != nil || string(got) != original {
+		t.Fatalf("file after rollback = %q, %v; want %q", got, err, original)
+	}
+
+	closeLedgerFile = closeFile
+	if err := l.AppendJSONL(record); err != nil {
+		t.Fatal(err)
+	}
+	assertExport(t, l, `[{"step":1},{"step":2}]`)
+	assertExport(t, openTestLedger(t, path), `[{"step":1},{"step":2}]`)
+}
+
+func createTestSymlink(t *testing.T, target, path string) {
+	t.Helper()
+	if err := os.Symlink(target, path); err != nil {
+		const privilegeNotHeld = syscall.Errno(1314)
+		if errors.Is(err, os.ErrPermission) || errors.Is(err, errors.ErrUnsupported) ||
+			(runtime.GOOS == "windows" && errors.Is(err, privilegeNotHeld)) {
+			t.Skipf("symlinks unavailable: %v", err)
+		}
+		t.Fatal(err)
+	}
+}
+
+func TestFileLedgerFollowsSymlink(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "target.jsonl")
+	path := filepath.Join(dir, "ledger.jsonl")
+	if err := os.WriteFile(target, []byte("{\"step\":1}\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	createTestSymlink(t, filepath.Base(target), path)
+	l := openTestLedger(t, path)
+	assertExport(t, l, `[{"step":1}]`)
+	if err := l.AppendJSONL(json.RawMessage(`{"step":2}`)); err != nil {
+		t.Fatal(err)
+	}
+	if link, err := os.Readlink(path); err != nil || link != filepath.Base(target) {
+		t.Fatalf("symlink target = %q, %v; want %q", link, err, filepath.Base(target))
+	}
+	got, err := os.ReadFile(target)
+	if err != nil || string(got) != "{\"step\":1}\n{\"step\":2}\n" {
+		t.Fatalf("target = %q, %v", got, err)
+	}
+	assertExport(t, l, `[{"step":1},{"step":2}]`)
+}
+
+func TestFileLedgerCreatesMissingSymlinkTarget(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "target.jsonl")
+	path := filepath.Join(dir, "ledger.jsonl")
+	createTestSymlink(t, filepath.Base(target), path)
+
+	l := openTestLedger(t, path)
+	if got, err := os.ReadFile(target); err != nil || len(got) != 0 {
+		t.Fatalf("new target = %q, %v; want an empty file", got, err)
+	}
+	if err := l.AppendJSONL(json.RawMessage(`{"step":1}`)); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(target); err != nil || string(got) != "{\"step\":1}\n" {
+		t.Fatalf("target = %q, %v", got, err)
+	}
+	if link, err := os.Readlink(path); err != nil || link != filepath.Base(target) {
+		t.Fatalf("symlink target = %q, %v; want %q", link, err, filepath.Base(target))
+	}
+}
+
+func TestFileLedgerFollowsSymlinkBeforeParent(t *testing.T) {
+	dir := t.TempDir()
+	other := filepath.Join(dir, "nested", "other")
+	if err := os.MkdirAll(other, 0700); err != nil {
+		t.Fatal(err)
+	}
+	resolved := filepath.Join(dir, "nested", "ledger.jsonl")
+	cleaned := filepath.Join(dir, "ledger.jsonl")
+	const resolvedLine = "{\"step\":1}\n"
+	const cleanedLine = "{\"step\":9}\n"
+	if err := os.WriteFile(resolved, []byte(resolvedLine), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(cleaned, []byte(cleanedLine), 0600); err != nil {
+		t.Fatal(err)
+	}
+	createTestSymlink(t, other, filepath.Join(dir, "link"))
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(dir); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.Chdir(cwd); err != nil {
+			t.Error(err)
+		}
+	})
+
+	path := "link/../ledger.jsonl"
+	original, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	target, untouched, untouchedLine := resolved, cleaned, cleanedLine
+	switch string(original) {
+	case resolvedLine:
+	case cleanedLine:
+		// Windows may normalize the path before following the directory symlink.
+		if runtime.GOOS != "windows" {
+			t.Fatal("fixture resolved to the lexically cleaned path")
+		}
+		target, untouched, untouchedLine = cleaned, resolved, resolvedLine
+	default:
+		t.Fatalf("unexpected content at the OS-resolved path: %q", original)
+	}
+	l := openTestLedger(t, path)
+	assertExport(t, l, "["+string(bytes.TrimSpace(original))+"]")
+	if err := os.Chdir(cwd); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.AppendJSONL(json.RawMessage(`{"step":2}`)); err != nil {
+		t.Fatal(err)
+	}
+	const appended = "{\"step\":2}\n"
+	if got, err := os.ReadFile(target); err != nil || string(got) != string(original)+appended {
+		t.Fatalf("target = %q, %v", got, err)
+	}
+	if got, err := os.ReadFile(untouched); err != nil || string(got) != untouchedLine {
+		t.Fatalf("other ledger = %q, %v", got, err)
+	}
+}
+
+func TestFileLedgerRejectsReadOnlyAppend(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root can bypass file permissions")
+	}
+	dir := t.TempDir()
+	if err := os.Chmod(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "ledger.jsonl")
+	const original = "{\"step\":1}\n"
+	if err := os.WriteFile(path, []byte(original), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(path, 0444); err != nil {
+		t.Fatal(err)
+	}
+	l := openTestLedger(t, path)
+	if err := l.AppendJSONL(json.RawMessage(`{"step":2}`)); !errors.Is(err, os.ErrPermission) {
+		t.Fatalf("append error = %v, want permission error", err)
+	}
 	info, err := os.Stat(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode().Perm() != 0600 {
-		t.Fatalf("new file permissions = %o, want 600", info.Mode().Perm())
+	if info.Mode().Perm() != 0444 {
+		t.Fatalf("file permissions = %o, want 444", info.Mode().Perm())
 	}
-	if err := os.Chmod(path, 0640|os.ModeSetuid|os.ModeSetgid|os.ModeSticky); err != nil {
-		t.Fatal(err)
+	got, err := os.ReadFile(path)
+	if err != nil || string(got) != original {
+		t.Fatalf("read-only file = %q, %v; want %q", got, err, original)
 	}
-	before, err := os.Stat(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := l.AppendJSONL(json.RawMessage(`{}`)); err != nil {
-		t.Fatal(err)
-	}
-	info, err = os.Stat(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ownership(before) != ownership(info) {
-		t.Fatalf("append changed ownership from %+v to %+v", ownership(before), ownership(info))
-	}
-	if info.Mode() != before.Mode() {
-		t.Fatalf("append changed mode from %v to %v", before.Mode(), info.Mode())
-	}
-	if info.Mode().Perm() != 0640 {
-		t.Fatalf("appended file permissions = %o, want 640", info.Mode().Perm())
-	}
+	assertExport(t, l, `[{"step":1}]`)
 }
 
 func TestFileLedgerRejectsReplacement(t *testing.T) {
@@ -264,40 +418,6 @@ func TestFileLedgerRejectsReplacement(t *testing.T) {
 		t.Fatalf("file = %q, %v; want %q", got, err, external)
 	}
 	assertExport(t, l, `[{"step":1}]`)
-}
-
-func TestFileLedgerRejectsReplacementDuringStaging(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "ledger.jsonl")
-	l := openTestLedger(t, path)
-	replacement := filepath.Join(dir, "replacement.jsonl")
-	const external = "{\"step\":9}\n"
-	if err := os.WriteFile(replacement, []byte(external), 0600); err != nil {
-		t.Fatal(err)
-	}
-	close := closeLedgerFile
-	t.Cleanup(func() { closeLedgerFile = close })
-	closeLedgerFile = func(f *os.File) error {
-		if err := close(f); err != nil {
-			return err
-		}
-		if err := os.Rename(replacement, path); err != nil {
-			t.Fatal(err)
-		}
-		return nil
-	}
-	if err := l.AppendJSONL(json.RawMessage(`{"step":1}`)); err == nil {
-		t.Fatal("expected append to fail after file replacement during staging")
-	}
-	got, err := os.ReadFile(path)
-	if err != nil || string(got) != external {
-		t.Fatalf("file = %q, %v; want %q", got, err, external)
-	}
-	assertExport(t, l, `[]`)
-	entries, err := os.ReadDir(dir)
-	if err != nil || len(entries) != 1 {
-		t.Fatalf("directory entries = %v, %v; want only the ledger", entries, err)
-	}
 }
 
 func TestFileLedgerRejectsMalformedLines(t *testing.T) {

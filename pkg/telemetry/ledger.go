@@ -33,6 +33,7 @@ type ledger struct {
 	lines    [][]byte
 	path     string
 	fileInfo os.FileInfo
+	fileSize int64
 }
 
 var (
@@ -48,16 +49,47 @@ func NewLedger() Ledger {
 // NewFileLedger opens or creates a ledger and loads its JSON object lines.
 // Lines may have surrounding JSON whitespace and must end in a newline.
 // Use one ledger instance per file and coordinate any external changes with it.
-// An append fails if the file is missing or a replacement is detected.
+// An append fails if the file is missing or a replacement or size change is detected.
 func NewFileLedger(path string) (Ledger, error) {
 	if path == "" {
 		return nil, ErrInvalidInput
 	}
-	path, err := filepath.Abs(path)
-	if err != nil {
-		return nil, err
+	if !filepath.IsAbs(path) {
+		if filepath.VolumeName(path) != "" || os.IsPathSeparator(path[0]) {
+			// Windows drive-relative and rooted paths need native volume resolution.
+			var err error
+			path, err = filepath.Abs(path)
+			if err != nil {
+				return nil, err
+			}
+		} else {
+			dir, err := os.Getwd()
+			if err != nil {
+				return nil, err
+			}
+			if !os.IsPathSeparator(dir[len(dir)-1]) {
+				dir += string(os.PathSeparator)
+			}
+			// Preserve components whose meaning depends on symlink traversal.
+			path = dir + path
+		}
 	}
-	file, err := os.OpenFile(path, os.O_RDONLY|os.O_CREATE, 0600)
+	// Windows requests write access with O_CREATE, so open existing files read-only.
+	file, err := os.Open(path)
+	if errors.Is(err, os.ErrNotExist) {
+		file, err = os.OpenFile(path, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0600)
+		if errors.Is(err, os.ErrExist) {
+			file, err = os.Open(path)
+			if errors.Is(err, os.ErrNotExist) {
+				// Follow a dangling symlink and create its target.
+				file, err = os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0600)
+				if errors.Is(err, os.ErrPermission) {
+					// A read-only target may have appeared since the last open.
+					file, err = os.Open(path)
+				}
+			}
+		}
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +98,7 @@ func NewFileLedger(path string) (Ledger, error) {
 	if err := errors.Join(readErr, statErr, file.Close()); err != nil {
 		return nil, err
 	}
-	l := &ledger{path: path, fileInfo: info}
+	l := &ledger{path: path, fileInfo: info, fileSize: info.Size()}
 	for len(data) > 0 {
 		end := bytes.IndexByte(data, '\n')
 		if end < 0 || !isJSONObject(data[:end]) {
@@ -136,100 +168,78 @@ func (l *ledger) AppendJSONL(rec any) error {
 
 // These operations can be replaced by tests to simulate append failures.
 var (
-	writeLedgerFile = (*os.File).Write
-	closeLedgerFile = (*os.File).Close
+	writeLedgerFile    = (*os.File).Write
+	syncLedgerFile     = (*os.File).Sync
+	closeLedgerFile    = (*os.File).Close
+	truncateLedgerFile = (*os.File).Truncate
 )
 
-const ledgerModeBits = os.ModePerm | os.ModeSetuid | os.ModeSetgid | os.ModeSticky
-
-func (l *ledger) checkedFile() (os.FileInfo, error) {
-	// Rename replaces the directory entry itself, so it must be a regular file.
-	current, err := os.Lstat(l.path)
-	if err != nil {
-		return nil, err
-	}
-	if !current.Mode().IsRegular() || !os.SameFile(l.fileInfo, current) ||
-		l.fileInfo.Size() != current.Size() || !l.fileInfo.ModTime().Equal(current.ModTime()) {
-		return nil, errors.New("telemetry: ledger file changed since it was loaded or written")
-	}
-	return current, nil
-}
-
-func (l *ledger) appendFileLine(line []byte) (err error) {
-	original, err := l.checkedFile()
+func (l *ledger) appendFileLine(line []byte) error {
+	f, err := os.OpenFile(l.path, os.O_WRONLY|os.O_APPEND, 0)
 	if err != nil {
 		return err
 	}
-	staged, err := os.CreateTemp(filepath.Dir(l.path), ".ledger-*")
+	info, err := f.Stat()
 	if err != nil {
-		return err
+		return errors.Join(err, closeLedgerFile(f))
 	}
-	stagedPath := staged.Name()
-	defer func() {
-		if err != nil {
-			err = errors.Join(err, os.Remove(stagedPath))
+	if !info.Mode().IsRegular() || !os.SameFile(l.fileInfo, info) || info.Size() != l.fileSize {
+		err := errors.New("telemetry: ledger file changed since it was loaded or written")
+		return errors.Join(err, closeLedgerFile(f))
+	}
+	origSize := info.Size()
+
+	n, err := writeLedgerFile(f, line)
+	if err == nil && n != len(line) {
+		err = io.ErrShortWrite
+	}
+	if err == nil {
+		err = syncLedgerFile(f)
+	}
+	if err != nil {
+		truncateErr := truncateLedgerFile(f, origSize)
+		if truncateErr == nil {
+			return errors.Join(err, f.Sync(), closeLedgerFile(f))
 		}
-	}()
 
-	next, stageErr := l.stageFile(staged, original, line)
-	if err := errors.Join(stageErr, closeLedgerFile(staged)); err != nil {
+		// Some platforms deny truncation on an append-only handle.
+		closeErr := closeLedgerFile(f)
+		rollbackErr := l.rollbackFileLine(info, origSize)
+		if rollbackErr != nil {
+			rollbackErr = errors.Join(truncateErr, rollbackErr)
+		}
+		return errors.Join(err, closeErr, rollbackErr)
+	}
+	if err := closeLedgerFile(f); err != nil {
+		rollbackErr := l.rollbackFileLine(info, origSize)
+		if rollbackErr != nil {
+			return errors.Join(err, rollbackErr)
+		}
 		return err
 	}
-	current, err := l.checkedFile()
-	if err != nil {
-		return err
-	}
-	if current.Mode() != original.Mode() || ownership(current) != ownership(original) {
-		return errors.New("telemetry: ledger access metadata changed during staging")
-	}
-	if err := os.Rename(stagedPath, l.path); err != nil {
-		return err
-	}
-	l.fileInfo = next
+	l.fileSize += int64(len(line))
 	return nil
 }
 
-func (l *ledger) stageFile(staged *os.File, original os.FileInfo, line []byte) (os.FileInfo, error) {
-	data := append(bytes.Join(l.lines, nil), line...)
-	n, err := writeLedgerFile(staged, data)
+func (l *ledger) rollbackFileLine(original os.FileInfo, origSize int64) (err error) {
+	f, err := os.OpenFile(l.path, os.O_WRONLY, 0)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if n != len(data) {
-		return nil, io.ErrShortWrite
-	}
-
-	info, err := staged.Stat()
+	defer func() {
+		err = errors.Join(err, f.Close())
+	}()
+	info, err := f.Stat()
 	if err != nil {
-		return nil, err
+		return err
 	}
-	owner := ownership(original)
-	if owner.uid == -1 || owner.gid == -1 {
-		return nil, errors.New("telemetry: file ownership preservation is unsupported")
+	if !os.SameFile(original, info) {
+		return errors.New("telemetry: ledger file replaced before rollback")
 	}
-	if ownership(info) != owner {
-		if err := os.Chown(staged.Name(), owner.uid, owner.gid); err != nil {
-			return nil, err
-		}
+	if err := f.Truncate(origSize); err != nil {
+		return err
 	}
-	// Set the mode after writing and changing ownership, which may clear set-ID bits.
-	if err := staged.Chmod(original.Mode() & ledgerModeBits); err != nil {
-		return nil, err
-	}
-	if err := copyLedgerXattrs(l.path, staged.Name()); err != nil {
-		return nil, err
-	}
-	if err := staged.Sync(); err != nil {
-		return nil, err
-	}
-	info, err = staged.Stat()
-	if err != nil {
-		return nil, err
-	}
-	if info.Mode() != original.Mode() || ownership(info) != owner {
-		return nil, errors.New("telemetry: staged ledger access metadata does not match original")
-	}
-	return info, nil
+	return f.Sync()
 }
 
 func (l *ledger) RecordRouting(rec RoutingRecord) error {
