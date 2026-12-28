@@ -4,7 +4,7 @@ An offline-first Go engine for routing model requests under hard cost and token 
 
 The project requires Go 1.22 or later and uses only the Go standard library. Automated tests and default benchmark runs are deterministic, use synthetic data, and require no network access, API keys, or external services.
 
-**Status:** This initial commit contains the module setup and design specifications. The packages and commands below are planned and will be added in subsequent changes.
+**Status:** `pkg/telemetry/`, `pkg/routing/`, and `pkg/ctxengine/` are implemented, and the synthetic fixtures are in `testdata/`. `cmd/context-bench/` is implemented and reports the raw-versus-compacted context comparison below. `cmd/router-bench/` is delivered separately by `CRE-W3A`, and its measured seed `42` results are below.
 
 ## Architecture
 
@@ -14,9 +14,9 @@ The project requires Go 1.22 or later and uses only the Go standard library. Aut
 | `pkg/routing/` | Routes requests across `fast`, `balanced`, and `frontier` model tiers by difficulty, risk, and remaining budget, with bounded retries and fallback. Includes a seeded mock provider and an optional OpenAI-compatible `net/http` adapter. |
 | `pkg/ctxengine/` | Maintains a byte-stable pinned prefix, compacts older turns at configurable watermarks, and stores evicted content in a content-addressed artifact store for lossless retrieval. Owns its compaction records. |
 | `cmd/router-bench/` | Compares tiered routing with an always-frontier baseline on cost per successful task, success rate, p50/p95 latency, and fallback rate. |
-| `cmd/context-bench/` | Compares uncompacted and compacted context on constraint retention, prefix-cache reuse, prompt tokens, and artifact retrieval. |
+| `cmd/context-bench/` | Compares uncompacted and compacted context on constraint retention, prefix-cache reuse, prompt tokens, and artifact retrieval. It is the only command that imports both `pkg/ctxengine/` and `pkg/routing/`. |
 
-`pkg/telemetry/` depends only on the Go standard library. `pkg/routing/` and `pkg/ctxengine/` each depend only on `pkg/telemetry/` and the standard library, and do not import each other. `Manager.Assemble()` returns a domain-native `AssembledPrompt`, which an application or CLI boundary adapter maps to `routing.Request`.
+`pkg/telemetry/` depends only on the Go standard library. `pkg/routing/` and `pkg/ctxengine/` each depend only on `pkg/telemetry/` and the standard library, and do not import each other. `Manager.Assemble()` returns a domain-native `AssembledPrompt`, which the boundary adapter in `cmd/context-bench/` maps to `routing.Request`.
 
 ## Budgets and determinism
 
@@ -28,8 +28,6 @@ The project requires Go 1.22 or later and uses only the Go standard library. Aut
 
 ## Testing
 
-Run the following checks after the first packages are added:
-
 ```sh
 go vet ./...
 go test -race ./...
@@ -37,16 +35,74 @@ go test -race ./...
 
 The race detector requires a C compiler and CGO enabled. Tests for the optional HTTP adapter use only local loopback servers.
 
-## Planned benchmarks
+## Context benchmark CLI
+
+Run `cmd/context-bench` from the repository root:
 
 ```sh
-go run ./cmd/router-bench --format md --seed 42
-go run ./cmd/context-bench --format md --seed 42
+go run ./cmd/context-bench --seed 42
+go run ./cmd/context-bench --seed 42 --md context-bench-seed42.md --json context-bench-seed42.json
+go run ./cmd/context-bench --seed 42 --edge-fixtures testdata/ctxengine/edge-cases.json
+go run ./cmd/context-bench --help
 ```
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--seed` | `42` | Deterministic `int64` seed. The CLI always passes it explicitly to `ctxengine.ManagerConfig.Seed` and to the seeded mock routing provider. |
+| `--fixtures` | `testdata/ctxengine/benchmark.json` | Main context fixture document. |
+| `--edge-fixtures` | none | Optional extra context fixture document, replayed after the main document. |
+| `--invalid-fixtures` | none | Optional extra context fixture document, replayed last. |
+| `--tiers` | `testdata/routing/tiers.json` | Routing tier configuration for the boundary adapter step. |
+| `--md` | none | Write the Markdown report to this path. |
+| `--json` | none | Write the JSON report to this path. |
+| `--format` | `md` | Stdout format (`md` or `json`) when neither `--md` nor `--json` is set. |
+
+For each session, in fixture input order, the CLI replays every turn twice. The raw baseline disables compaction, and the compacted run uses the real `ctxengine.SessionManager` with the session policy. After each compacted turn the CLI checks that the system prompt, every pinned constraint, active goal, and open invariant are still byte-identical. It retrieves every recorded artifact reference and checks the payload SHA-256 and `ref_id`. It then maps the final assembled prompt to a `routing.Request` (`SystemPrompt` to `SystemPrefix`, each message to a `routing.Message`, plus the session request ID, difficulty, risk, `MaxCostMicroUSD`, and `MaxOutputTokens`) and executes it through the real routing engine with a seeded mock provider.
+
+Exit code `1` covers retention below 100%, a lost or altered pinned item, a compaction record whose `TokensAfter` stays above `LowWatermarkTokens`, and a routing budget or policy failure. The `TokensAfter` check is direct, because the manager returns no error when the pinned prefix alone exceeds the low watermark. Exit code `2` covers usage errors, unreadable or malformed fixtures, invalid policies, negative routing limits, unknown turn kinds, missing, corrupt, or altered artifacts, and unwritable report paths.
+
+The CLI simulates the fixture `mutation` field (`constraint_id`, `action` of `drop` or `alter`, and `replacement_text`) itself, because the constraint drop and alter hooks in `pkg/ctxengine/` are unexported test hooks. After each compacted `Assemble()` that returns a non-nil compaction record, the mutation is applied to a copy of the observed pinned messages (the leading system messages: constraints in order, then active goals, then open invariants). `drop` removes the message for the named constraint and `alter` replaces its text. The mutated prompt then fails the retention check, counts as a failed check, and records an exit `1` violation that names the mutation. Once triggered, the mutation stays in effect for later turns of that session. The raw baseline is never mutated, and sessions without a mutation are unaffected. An unknown action, or a `constraint_id` that is not in the session constraints, is invalid input (exit `2`). Exit `2` still wins when a mutated session also has a missing or corrupt artifact.
 
 ## Benchmark results
 
-No benchmark results are available yet.
+### Context benchmark (source HEAD `6914d977be46ea39cd861a94299745e163697e54`, seed `42`)
+
+Measured with `go run ./cmd/context-bench --seed 42` on `testdata/ctxengine/benchmark.json`. The source HEAD is the commit that added `cmd/context-bench/`. Later commits on this branch add the README, simulated fixture mutations, and error-path and partial-session fixes. None of these later changes alters any `benchmark.json` output. Re-running at the final branch HEAD produces byte-identical seed `42` reports for `benchmark.json`. Two runs produced byte-identical Markdown and JSON reports. The run exited `0`.
+
+| Metric | Raw | Compacted |
+|---|---|---|
+| Sessions / turns | 4 / 53 | 4 / 53 |
+| Peak prompt tokens | 4623 | 2212 |
+| Cumulative prompt tokens | 107349 | 69173 |
+| Average prefix-cache hit ratio | 0.831292 | 0.755723 |
+| Compactions | n/a | 5 |
+| Constraint retention | n/a | 100.00% (53/53 checks) |
+| Artifacts retrieved losslessly | n/a | 4/4 |
+| Compaction latency p50 / p95 (ms) | n/a | 6 / 6 |
+
+Cumulative prompt tokens fell by 35.56%. The compacted average prefix-cache hit ratio is lower than the raw ratio, because compaction replaces older turns with compact references and so changes the shared prefix between consecutive turns.
+
+| Session | Turns | Raw cumulative | Compacted cumulative | Reduction | Compactions | Retention | Routing tier | Routing cost (micro-USD) |
+|---|---|---|---|---|---|---|---|---|
+| `session-001` | 18 | 42694 | 25114 | 41.18% | 2 | 100.00% | balanced | 1697 |
+| `session-002` | 18 | 41418 | 26182 | 36.79% | 2 | 100.00% | frontier | 11075 |
+| `session-003` | 14 | 22935 | 17575 | 23.37% | 1 | 100.00% | balanced | 1995 |
+| `session-004` | 3 | 302 | 302 | 0.00% | 0 | 100.00% | fast | 36 |
+
+### Router benchmark (source HEAD `3948a61720eab55359d85707c1b57ca722b5202b`, seed `42`)
+
+Measured by `CRE-W3A` with `cmd/router-bench` and copied from its seed `42` Markdown report. The source HEAD is the `CRE-W3A` head SHA recorded in that handoff. The run exited `0`.
+
+| Metric | Router | Always-frontier |
+|---|---:|---:|
+| Requests | 9 | 9 |
+| Successful requests | 9 | 9 |
+| Total cost (microUSD) | 1495 | 2283 |
+| Cost per successful task (microUSD) | 167 | 254 |
+| Success rate | 100% | 100% |
+| p50 latency (ms) | 78 | 150 |
+| p95 latency (ms) | 150 | 150 |
+| Fallback rate | 0% | 0% |
 
 ## Specifications
 
