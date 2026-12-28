@@ -73,6 +73,20 @@ func emptyRun() engineReport {
 	return engineReport{Metrics: summarize(nil), Requests: []requestReport{}}
 }
 
+func validateScript(steps []routing.MockStep) error {
+	for i, step := range steps {
+		if step.LatencyMs != nil && *step.LatencyMs < 0 {
+			return fmt.Errorf("script step %d has negative latency: %w", i+1, routing.ErrInvalidInput)
+		}
+		if step.Usage != nil {
+			if _, err := telemetry.TotalTokens(*step.Usage); err != nil {
+				return fmt.Errorf("script step %d has invalid token usage: %w", i+1, err)
+			}
+		}
+	}
+	return nil
+}
+
 func runEngine(seed int64, tiers []routing.TierConfig, scripts map[string][]routing.MockStep, s routing.FixtureScenario, baseline bool, stderr io.Writer) engineReport {
 	result := emptyRun()
 	newProvider := routing.NewMockProvider
@@ -97,7 +111,14 @@ func runEngine(seed int64, tiers []routing.TierConfig, scripts map[string][]rout
 	}
 	// Sequential dispatch makes budget admission deterministic even for concurrent fixtures.
 	for _, entry := range s.Requests {
-		_, record, err := engine.Execute(context.Background(), entry.Request, entry.Validator.Validate)
+		err := validateScript(entry.ProviderScript)
+		var record telemetry.RoutingRecord
+		if err == nil {
+			_, record, err = engine.Execute(context.Background(), entry.Request, entry.Validator.Validate)
+		} else {
+			record.RequestID = entry.Request.ID
+			record.FailureReason = routing.ErrInvalidInput.Error()
+		}
 		code := routing.ExitCode(err)
 		result.Requests = append(result.Requests, requestReport{RoutingRecord: record, ExitCode: code})
 		result.ExitCode = max(result.ExitCode, code)

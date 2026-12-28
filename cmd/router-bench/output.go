@@ -7,8 +7,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"runtime"
+	"strconv"
 	"strings"
+	"unicode"
 )
 
 type destination struct {
@@ -31,7 +32,11 @@ func checkDestinations(outputs []destination, inputs []string) error {
 		}
 		current := identifyPath(output.path)
 		for _, other := range seen {
-			if current.aliases(other) {
+			aliases, err := current.aliases(other)
+			if err != nil {
+				return fmt.Errorf("check output %q: %w", output.path, err)
+			}
+			if aliases {
 				return fmt.Errorf("output %q aliases an input or another output", output.path)
 			}
 		}
@@ -50,17 +55,45 @@ func identifyPath(path string) pathIdentity {
 	return pathIdentity{path: resolved, info: info}
 }
 
-func (p pathIdentity) aliases(other pathIdentity) bool {
+func (p pathIdentity) aliases(other pathIdentity) (bool, error) {
 	if p.info != nil && other.info != nil {
-		return os.SameFile(p.info, other.info)
+		return os.SameFile(p.info, other.info), nil
 	}
 	if p.path == "" || other.path == "" {
-		return false
+		return false, nil
 	}
-	if runtime.GOOS == "windows" {
-		return strings.EqualFold(p.path, other.path)
+	if p.path == other.path {
+		return true, nil
 	}
-	return p.path == other.path
+	if p.info != nil || other.info != nil {
+		return false, nil
+	}
+
+	parent := filepath.Dir(p.path)
+	left, leftErr := os.Stat(parent)
+	right, rightErr := os.Stat(filepath.Dir(other.path))
+	if leftErr != nil || rightErr != nil || !left.IsDir() || !os.SameFile(left, right) {
+		return false, nil
+	}
+
+	// Probe the names on the destination filesystem without creating either output.
+	probe, err := os.MkdirTemp(parent, ".router-bench-")
+	if err != nil {
+		return false, err
+	}
+	aliases, err := probeNames(probe, filepath.Base(p.path), filepath.Base(other.path))
+	return aliases, errors.Join(err, os.RemoveAll(probe))
+}
+
+func probeNames(dir, first, second string) (bool, error) {
+	if err := os.WriteFile(filepath.Join(dir, first), nil, 0600); err != nil {
+		return false, err
+	}
+	_, err := os.Stat(filepath.Join(dir, second))
+	if errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 // Resolve missing suffixes too, including links to a destination yet to be created.
@@ -173,10 +206,19 @@ func writeEngine(w *strings.Builder, name string, result engineReport) {
 	}
 }
 
-var markdownEscaper = strings.NewReplacer("\\", "\\\\", "|", "\\|", "\r", " ", "\n", " ", "<", "&lt;", ">", "&gt;", "&", "&amp;", "`", "\\`", "*", "\\*", "_", "\\_", "[", "\\[", "]", "\\]", "#", "\\#")
+var markdownEscaper = strings.NewReplacer("\\", "\\\\", "|", "\\|", "<", "&lt;", ">", "&gt;", "&", "&amp;", "`", "\\`", "*", "\\*", "_", "\\_", "[", "\\[", "]", "\\]", "#", "\\#")
 
 func markdownText(value string) string {
-	return markdownEscaper.Replace(value)
+	var visible strings.Builder
+	for _, r := range value {
+		if unicode.IsControl(r) {
+			quoted := strconv.QuoteRuneToASCII(r)
+			visible.WriteString(quoted[1 : len(quoted)-1])
+		} else {
+			visible.WriteRune(r)
+		}
+	}
+	return markdownEscaper.Replace(visible.String())
 }
 
 func number(value *int64) string {

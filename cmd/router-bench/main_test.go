@@ -403,6 +403,27 @@ func TestOutputCollisions(t *testing.T) {
 	}
 	check(t, first, input)
 	check(t, first, first)
+	t.Run("case variants of new outputs", func(t *testing.T) {
+		probe := filepath.Join(dir, "CaseProbe")
+		write(t, probe, nil)
+		_, err := os.Stat(filepath.Join(dir, "caseprobe"))
+		upper, lower := filepath.Join(dir, "Report"), filepath.Join(dir, "report")
+		switch {
+		case err == nil:
+			check(t, upper, lower)
+			if _, err := os.Stat(upper); !os.IsNotExist(err) {
+				t.Fatalf("output created before collision check: %v", err)
+			}
+		case os.IsNotExist(err):
+			invoke(t, 0, append(common, "--md-out", upper, "--json-out", lower)...)
+			if !bytes.HasPrefix(read(t, upper), []byte("# Router benchmark")) ||
+				!json.Valid(read(t, lower)) {
+				t.Fatal("case-distinct outputs did not receive separate reports")
+			}
+		default:
+			t.Fatal(err)
+		}
+	})
 	if _, err := os.Stat(first); !os.IsNotExist(err) {
 		t.Fatalf("output created before collision check: %v", err)
 	}
@@ -448,6 +469,62 @@ func TestOutputCollisions(t *testing.T) {
 			t.Fatalf("output created before collision check: %v", err)
 		}
 	})
+}
+
+func TestScriptValidationPrecedesBudgetAdmission(t *testing.T) {
+	file, err := routing.LoadFixtures(fixture("budgets.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	scenario := file.Scenarios[1] // The reservation exceeds the per-request spend cap.
+	file.Scenarios = []routing.FixtureScenario{scenario}
+	path := filepath.Join(t.TempDir(), "fixture.json")
+	write(t, path, mustJSON(t, file))
+	invoke(t, 1, "--fixtures", path)
+	negative := int64(-1)
+	for name, step := range map[string]routing.MockStep{
+		"negative input":   {Usage: &telemetry.TokenUsage{InputTokens: -1}},
+		"negative output":  {Usage: &telemetry.TokenUsage{OutputTokens: -1}},
+		"negative cached":  {Usage: &telemetry.TokenUsage{CachedTokens: -1}},
+		"cached subset":    {Usage: &telemetry.TokenUsage{InputTokens: 1, CachedTokens: 2}},
+		"token overflow":   {Usage: &telemetry.TokenUsage{InputTokens: math.MaxInt64, OutputTokens: 1}},
+		"negative latency": {LatencyMs: &negative},
+	} {
+		t.Run(name, func(t *testing.T) {
+			step.Tier, step.Attempt, step.Outcome = telemetry.TierFast, 1, "success"
+			scenario.Requests[0].ProviderScript = []routing.MockStep{step}
+			write(t, path, mustJSON(t, file))
+			raw, diag := invoke(t, 2, "--fixtures", path, "--format", "json")
+			s := decodeReport(t, raw).Scenarios[0]
+			for _, engine := range []engineReport{s.Router, s.Baseline} {
+				if engine.ExitCode != 2 || len(engine.Requests) != 1 ||
+					engine.Requests[0].FailureReason != routing.ErrInvalidInput.Error() ||
+					engine.Requests[0].SelectedTier != "" || engine.Budget.SettledCost != 0 {
+					t.Fatalf("expected pre-admission rejection, got %+v (%s)", engine, diag)
+				}
+			}
+		})
+	}
+}
+
+func TestMarkdownRendersFixtureIDControlsVisibly(t *testing.T) {
+	file, err := routing.LoadFixtures(fixture("benchmark.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	file.Scenarios = file.Scenarios[:1]
+	scenario := &file.Scenarios[0]
+	scenario.Requests = scenario.Requests[:1]
+	scenario.ScenarioID = "scenario\x1b[2J"
+	scenario.Requests[0].Request.ID = "request\x1b[2J"
+	path := filepath.Join(t.TempDir(), "fixture.json")
+	write(t, path, mustJSON(t, file))
+	out, _ := invoke(t, 0, "--fixtures", path)
+	if strings.ContainsRune(out, '\x1b') ||
+		!strings.Contains(out, `scenario\\x1b\[2J`) ||
+		!strings.Contains(out, `request\\x1b\[2J`) {
+		t.Fatalf("unexpected Markdown control escaping: %q", out)
+	}
 }
 
 func TestBaselineInvalidInputDeterminesExit(t *testing.T) {
