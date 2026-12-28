@@ -106,7 +106,12 @@ type sessionReport struct {
 	Violations                 []string      `json:"violations"`
 	Errors                     []string      `json:"errors"`
 	hitSumRaw, hitSumCompacted float64
-	latencies                  []int64
+	// Turn counts behind the averages, and the raw cumulative tokens over the
+	// same turn prefix that the compacted replay completed. They differ from
+	// Turns and RawCumulativeTokens only when a replay stops early.
+	rawTurns, compactedTurns int
+	rawComparableTokens      int64
+	latencies                []int64
 }
 
 func (r *sessionReport) violate(format string, args ...any) {
@@ -167,6 +172,7 @@ func replay(rep *sessionReport, s fixtureSession, seed int64, tiers []routing.Ti
 	}
 	spec := pinnedSpec{System: s.SystemPrompt, Constraints: s.constraints(), Goals: s.ActiveGoals, Invariants: s.OpenInvariants}
 	rep.Turns = len(s.Turns)
+	rawPerTurn := make([]int64, 0, len(s.Turns))
 
 	// RAW baseline: compaction disabled.
 	rawMgr, err := ctxengine.NewManager(ctxengine.ManagerConfig{
@@ -191,11 +197,14 @@ func replay(rep *sessionReport, s fixtureSession, seed int64, tiers []routing.Ti
 			return
 		}
 		rep.RawCumulativeTokens += p.EstimatedTokens
+		rawPerTurn = append(rawPerTurn, p.EstimatedTokens)
 		if p.EstimatedTokens > rep.RawPeakTokens {
 			rep.RawPeakTokens = p.EstimatedTokens
 		}
 	}
-	for _, tm := range rawMgr.TurnHistory() {
+	rawHistory := rawMgr.TurnHistory()
+	rep.rawTurns = len(rawHistory)
+	for _, tm := range rawHistory {
 		rep.hitSumRaw += tm.PrefixCacheHitRatio
 	}
 
@@ -258,6 +267,7 @@ func replay(rep *sessionReport, s fixtureSession, seed int64, tiers []routing.Ti
 			rep.violate("turn %d: constraint retention failed: %s", i, strings.Join(problems, "; "))
 		}
 		rep.CompactedCumulativeTokens += p.EstimatedTokens
+		rep.compactedTurns++
 		if p.EstimatedTokens > rep.CompactedPeakTokens {
 			rep.CompactedPeakTokens = p.EstimatedTokens
 		}
@@ -278,18 +288,29 @@ func replay(rep *sessionReport, s fixtureSession, seed int64, tiers []routing.Ti
 		last = p
 		completed = i == len(s.Turns)-1
 	}
-	for _, tm := range mgr.TurnHistory() {
+	compactedHistory := mgr.TurnHistory()
+	if len(compactedHistory) < rep.compactedTurns {
+		rep.compactedTurns = len(compactedHistory)
+	}
+	for _, tm := range compactedHistory {
 		rep.hitSumCompacted += tm.PrefixCacheHitRatio
 	}
-	if rep.Turns > 0 {
-		rep.RawAvgPrefixCacheHit = round6(rep.hitSumRaw / float64(rep.Turns))
-		rep.CompactedAvgPrefixCacheHit = round6(rep.hitSumCompacted / float64(rep.Turns))
+	if rep.rawTurns > 0 {
+		rep.RawAvgPrefixCacheHit = round6(rep.hitSumRaw / float64(rep.rawTurns))
+	}
+	if rep.compactedTurns > 0 {
+		rep.CompactedAvgPrefixCacheHit = round6(rep.hitSumCompacted / float64(rep.compactedTurns))
+	}
+	// Compare the raw baseline over the same turn prefix the compacted replay
+	// completed, so an early stop does not inflate the reduction.
+	for i := 0; i < rep.compactedTurns && i < len(rawPerTurn); i++ {
+		rep.rawComparableTokens += rawPerTurn[i]
 	}
 	if rep.ConstraintChecks > 0 {
 		rep.ConstraintRetentionPct = round2(100 * float64(rep.ConstraintsRetainedChecks) / float64(rep.ConstraintChecks))
 	}
-	if rep.RawCumulativeTokens > 0 {
-		rep.TokenReductionPct = round2(100 * float64(rep.RawCumulativeTokens-rep.CompactedCumulativeTokens) / float64(rep.RawCumulativeTokens))
+	if rep.rawComparableTokens > 0 {
+		rep.TokenReductionPct = round2(100 * float64(rep.rawComparableTokens-rep.CompactedCumulativeTokens) / float64(rep.rawComparableTokens))
 	}
 	if p50, ok := telemetry.NearestRank(rep.latencies, 50); ok {
 		rep.CompactionLatencyP50Ms = &p50

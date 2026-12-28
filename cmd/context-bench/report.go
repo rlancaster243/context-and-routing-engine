@@ -51,6 +51,8 @@ func buildReport(seed int64, fixtures []string, tiers string, sessions []session
 	t := &r.Totals
 	t.ArtifactsLossless = true
 	var rawHit, compHit float64
+	var rawTurns, compactedTurns int
+	var rawComparable int64
 	var lat []int64
 	for _, s := range sessions {
 		t.Sessions++
@@ -68,6 +70,9 @@ func buildReport(seed int64, fixtures []string, tiers string, sessions []session
 		t.CompactionCount += s.CompactionCount
 		rawHit += s.hitSumRaw
 		compHit += s.hitSumCompacted
+		rawTurns += s.rawTurns
+		compactedTurns += s.compactedTurns
+		rawComparable += s.rawComparableTokens
 		t.ConstraintChecks += s.ConstraintChecks
 		t.ConstraintsRetainedChecks += s.ConstraintsRetainedChecks
 		t.ArtifactsTotal += s.ArtifactsTotal
@@ -77,12 +82,14 @@ func buildReport(seed int64, fixtures []string, tiers string, sessions []session
 		}
 		lat = append(lat, s.latencies...)
 	}
-	if t.Turns > 0 {
-		t.RawAvgPrefixCacheHit = round6(rawHit / float64(t.Turns))
-		t.CompactedAvgPrefixCacheHit = round6(compHit / float64(t.Turns))
+	if rawTurns > 0 {
+		t.RawAvgPrefixCacheHit = round6(rawHit / float64(rawTurns))
 	}
-	if t.RawCumulativeTokens > 0 {
-		t.TokenReductionPct = round2(100 * float64(t.RawCumulativeTokens-t.CompactedCumulativeTokens) / float64(t.RawCumulativeTokens))
+	if compactedTurns > 0 {
+		t.CompactedAvgPrefixCacheHit = round6(compHit / float64(compactedTurns))
+	}
+	if rawComparable > 0 {
+		t.TokenReductionPct = round2(100 * float64(rawComparable-t.CompactedCumulativeTokens) / float64(rawComparable))
 	}
 	if t.ConstraintChecks > 0 {
 		t.ConstraintRetentionPct = round2(100 * float64(t.ConstraintsRetainedChecks) / float64(t.ConstraintChecks))
