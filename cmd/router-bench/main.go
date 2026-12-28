@@ -6,12 +6,16 @@ import (
 	"io"
 	"math"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 
 	"github.com/rlancaster243/context-and-routing-engine/pkg/routing"
 )
 
 func main() {
+	// Let report writes surface broken pipes as I/O errors.
+	signal.Ignore(syscall.SIGPIPE)
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 

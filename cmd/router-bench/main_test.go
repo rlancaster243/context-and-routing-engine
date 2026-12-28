@@ -334,6 +334,35 @@ func TestUsageAndOutputs(t *testing.T) {
 	}
 }
 
+func TestUnusableOutputPreservesOtherReport(t *testing.T) {
+	for _, badFormat := range []string{"md", "json"} {
+		t.Run(badFormat, func(t *testing.T) {
+			dir := t.TempDir()
+			bad := filepath.Join(dir, strings.Repeat("x", 4096))
+			if err := os.WriteFile(bad, nil, 0600); err == nil {
+				t.Skip("filesystem accepts the oversized basename")
+			}
+			md, jsonPath := filepath.Join(dir, "report.md"), filepath.Join(dir, "report.json")
+			if badFormat == "md" {
+				md = bad
+			} else {
+				jsonPath = bad
+			}
+			_, diag := invoke(t, 2, "--md-out", md, "--json-out", jsonPath)
+			if !strings.Contains(diag, bad) {
+				t.Fatalf("missing diagnostic for failed destination: %s", diag)
+			}
+			if badFormat == "md" {
+				if report := decodeReport(t, string(read(t, jsonPath))); report.ExitCode != 0 {
+					t.Fatalf("JSON report exit code = %d", report.ExitCode)
+				}
+			} else if !strings.Contains(string(read(t, md)), "difficulty-risk-matrix") {
+				t.Fatal("Markdown report is missing benchmark results")
+			}
+		})
+	}
+}
+
 func TestStructuralValidationAndPrecedence(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "fixture.json")

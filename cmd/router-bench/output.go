@@ -17,8 +17,9 @@ type destination struct {
 }
 
 type pathIdentity struct {
-	path string
-	info os.FileInfo
+	path    string
+	info    os.FileInfo
+	missing bool
 }
 
 func checkDestinations(outputs []destination, inputs []string) error {
@@ -46,13 +47,13 @@ func checkDestinations(outputs []destination, inputs []string) error {
 }
 
 func identifyPath(path string) pathIdentity {
-	info, _ := os.Stat(path)
+	info, statErr := os.Stat(path)
 	resolved, err := resolveDestination(path, 0)
 	if err != nil {
 		// The loader or writer diagnoses inaccessible or unresolvable paths.
 		resolved, _ = filepath.Abs(path)
 	}
-	return pathIdentity{path: resolved, info: info}
+	return pathIdentity{path: resolved, info: info, missing: err == nil && errors.Is(statErr, os.ErrNotExist)}
 }
 
 func (p pathIdentity) aliases(other pathIdentity) (bool, error) {
@@ -65,7 +66,9 @@ func (p pathIdentity) aliases(other pathIdentity) (bool, error) {
 	if p.path == other.path {
 		return true, nil
 	}
-	if p.info != nil || other.info != nil {
+	// Only probe names that can be resolved and are absent. Leave errors
+	// for unusable destinations to their individual writes.
+	if !p.missing || !other.missing {
 		return false, nil
 	}
 
