@@ -14,6 +14,7 @@ import (
 
 type destination struct {
 	path, format string
+	identity     pathIdentity
 }
 
 type pathIdentity struct {
@@ -27,7 +28,8 @@ func checkDestinations(outputs []destination, inputs []string) error {
 	for _, path := range inputs {
 		seen = append(seen, identifyPath(path))
 	}
-	for _, output := range outputs {
+	for i := range outputs {
+		output := &outputs[i]
 		if output.path == "" {
 			continue
 		}
@@ -41,6 +43,11 @@ func checkDestinations(outputs []destination, inputs []string) error {
 				return fmt.Errorf("output %q aliases an input or another output", output.path)
 			}
 		}
+		// On Windows SameFile can load the identity lazily. Capture it now.
+		if current.info != nil && !os.SameFile(current.info, current.info) {
+			return fmt.Errorf("check output %q: cannot determine file identity", output.path)
+		}
+		output.identity = current
 		seen = append(seen, current)
 	}
 	return nil
@@ -133,12 +140,45 @@ func resolveDestination(path string, links int) (string, error) {
 	return filepath.Join(parent, base), nil
 }
 
-func (output destination) write(report benchmarkReport) error {
-	file, err := os.Create(output.path)
-	if err != nil {
-		return err
+func (output destination) open() (*os.File, error) {
+	expected := output.identity
+	changed := fmt.Errorf("destination changed since preflight")
+	if expected.missing {
+		resolved, err := resolveDestination(output.path, 0)
+		if err != nil {
+			return nil, err
+		}
+		if resolved != expected.path {
+			return nil, changed
+		}
+		return os.OpenFile(resolved, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0666)
 	}
-	err = errors.Join(writeReport(file, output.format, report), file.Close())
+	if expected.info == nil || !expected.info.Mode().IsRegular() {
+		return nil, fmt.Errorf("destination is inaccessible or is not a regular file")
+	}
+	file, err := os.OpenFile(output.path, os.O_WRONLY, 0)
+	if err != nil {
+		return nil, err
+	}
+	info, err := file.Stat()
+	if err == nil {
+		if !os.SameFile(expected.info, info) {
+			err = changed
+		} else {
+			err = file.Truncate(0)
+		}
+	}
+	if err != nil {
+		return nil, errors.Join(err, file.Close())
+	}
+	return file, nil
+}
+
+func (output destination) write(report benchmarkReport) error {
+	file, err := output.open()
+	if err == nil {
+		err = errors.Join(writeReport(file, output.format, report), file.Close())
+	}
 	if err != nil {
 		return fmt.Errorf("write %s report %q: %w", output.format, output.path, err)
 	}

@@ -60,8 +60,22 @@ func runScenario(seed int64, tiers []routing.TierConfig, s routing.FixtureScenar
 	}
 
 	scripts := s.Scripts()
-	entry.Router = runEngine(seed, tiers, scripts, s, false, stderr)
-	entry.Baseline = runEngine(seed, tiers, scripts, s, true, stderr)
+	invalidScripts := make(map[string]error)
+	for _, entry := range s.Requests {
+		id := entry.Request.ID
+		steps := scripts[id]
+		err := validateScript(steps)
+		if err == nil && len(steps) > 0 {
+			// Use the real provider's structural validation for this request alone.
+			_, err = routing.NewMockProvider(seed, tiers, map[string][]routing.MockStep{id: steps})
+		}
+		if err != nil {
+			invalidScripts[id] = err
+			delete(scripts, id)
+		}
+	}
+	entry.Router = runEngine(seed, tiers, scripts, invalidScripts, s, false, stderr)
+	entry.Baseline = runEngine(seed, tiers, scripts, invalidScripts, s, true, stderr)
 	entry.ExitCode = max(entry.Router.ExitCode, metricExit(entry.Router.Metrics, entry.Baseline.Metrics, stderr))
 	if entry.Baseline.ExitCode == 2 {
 		entry.ExitCode = 2
@@ -87,7 +101,7 @@ func validateScript(steps []routing.MockStep) error {
 	return nil
 }
 
-func runEngine(seed int64, tiers []routing.TierConfig, scripts map[string][]routing.MockStep, s routing.FixtureScenario, baseline bool, stderr io.Writer) engineReport {
+func runEngine(seed int64, tiers []routing.TierConfig, scripts map[string][]routing.MockStep, invalidScripts map[string]error, s routing.FixtureScenario, baseline bool, stderr io.Writer) engineReport {
 	result := emptyRun()
 	newProvider := routing.NewMockProvider
 	label := "router"
@@ -111,7 +125,7 @@ func runEngine(seed int64, tiers []routing.TierConfig, scripts map[string][]rout
 	}
 	// Sequential dispatch makes budget admission deterministic even for concurrent fixtures.
 	for _, entry := range s.Requests {
-		err := validateScript(entry.ProviderScript)
+		err := invalidScripts[entry.Request.ID]
 		var record telemetry.RoutingRecord
 		if err == nil {
 			_, record, err = engine.Execute(context.Background(), entry.Request, entry.Validator.Validate)
@@ -123,7 +137,7 @@ func runEngine(seed int64, tiers []routing.TierConfig, scripts map[string][]rout
 		result.Requests = append(result.Requests, requestReport{RoutingRecord: record, ExitCode: code})
 		result.ExitCode = max(result.ExitCode, code)
 		if code != 0 && (!baseline || code == 2) {
-			fmt.Fprintf(stderr, "router-bench: scenario %q %s request %q: %v\n", s.ScenarioID, label, entry.Request.ID, err)
+			fmt.Fprintf(stderr, "router-bench: scenario %q %s request %q: %v\n", s.ScenarioID, label, entry.Request.ID, record.FailureReason)
 		}
 	}
 	result.Metrics = summarize(result.Requests)

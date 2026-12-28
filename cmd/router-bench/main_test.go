@@ -609,3 +609,113 @@ func TestAggregateCostOverflow(t *testing.T) {
 		t.Fatalf("aggregate cost overflow = %+v", sum)
 	}
 }
+
+func TestDestinationChangedAfterPreflight(t *testing.T) {
+	for _, victim := range []string{"input", "other output"} {
+		for _, exists := range []bool{false, true} {
+			for _, link := range []string{"hard", "symbolic"} {
+				t.Run(fmt.Sprintf("%s/existing=%t/%s", victim, exists, link), func(t *testing.T) {
+					dir := t.TempDir()
+					input := filepath.Join(dir, "fixture.json")
+					md := filepath.Join(dir, "report.md")
+					jsonPath := filepath.Join(dir, "report.json")
+					original := []byte("original contents")
+					write(t, input, original)
+					write(t, jsonPath, original)
+					if exists {
+						write(t, md, original)
+					}
+					outputs := []destination{{path: md, format: "md"}, {path: jsonPath, format: "json"}}
+					if err := checkDestinations(outputs, []string{input}); err != nil {
+						t.Fatal(err)
+					}
+					if exists {
+						if err := os.Rename(md, filepath.Join(dir, "old.md")); err != nil {
+							t.Fatal(err)
+						}
+					}
+					target := input
+					if victim == "other output" {
+						target = jsonPath
+					}
+					createLink := os.Link
+					if link == "symbolic" {
+						createLink = os.Symlink
+					}
+					if err := createLink(target, md); err != nil {
+						t.Skipf("cannot create %s link: %v", link, err)
+					}
+
+					if err := outputs[0].write(benchmarkReport{}); routing.ExitCode(err) != 2 {
+						t.Fatalf("changed destination returned %v, want exit 2", err)
+					}
+					if !bytes.Equal(read(t, target), original) {
+						t.Fatal("the aliased file was changed")
+					}
+					if err := outputs[1].write(benchmarkReport{}); err != nil {
+						t.Fatal(err)
+					}
+					if !json.Valid(read(t, jsonPath)) {
+						t.Fatal("the other destination did not receive a JSON report")
+					}
+				})
+			}
+		}
+	}
+}
+
+func TestMalformedScriptPreservesSiblingRequests(t *testing.T) {
+	file, err := routing.LoadFixtures(fixture("benchmark.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &file.Scenarios[0]
+	s.Requests = s.Requests[:3]
+	s.Requests[1].ProviderScript[0].Attempt = 2
+	path := filepath.Join(t.TempDir(), "fixture.json")
+	write(t, path, mustJSON(t, file))
+	raw, _ := invoke(t, 2, "--fixtures", path, "--format", "json")
+	got := decodeReport(t, raw).Scenarios[0]
+	for _, engine := range []engineReport{got.Router, got.Baseline} {
+		if engine.ExitCode != 2 || len(engine.Requests) != 3 ||
+			engine.Metrics.RequestCount != 3 || engine.Metrics.SuccessCount != 2 {
+			t.Fatalf("unexpected engine report: %+v", engine)
+		}
+		for i, record := range engine.Requests {
+			if record.RequestID != s.Requests[i].Request.ID {
+				t.Fatalf("request %d out of order: %+v", i, record)
+			}
+			if i == 1 {
+				if record.ExitCode != 2 || record.FailureReason != routing.ErrInvalidInput.Error() ||
+					record.SelectedTier != "" || record.CostMicroUSD != 0 {
+					t.Fatalf("malformed request was not rejected before dispatch: %+v", record)
+				}
+			} else if record.ExitCode != 0 || !record.Succeeded {
+				t.Fatalf("valid sibling failed: %+v", record)
+			}
+		}
+		assertBudget(t, engine)
+	}
+	if got.Router.Budget.SettledCost >= got.Baseline.Budget.SettledCost {
+		t.Fatalf("unexpected independent budget totals: router %+v, baseline %+v", got.Router.Budget, got.Baseline.Budget)
+	}
+}
+
+func TestTerminalValidatorFailureHidesPayloads(t *testing.T) {
+	file, err := routing.LoadFixtures(fixture("benchmark.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &file.Scenarios[0]
+	s.Requests = s.Requests[2:3] // This request starts at frontier, the last tier.
+	const response, required = "synthetic provider payload", "synthetic required payload"
+	s.Requests[0].ProviderScript[0].Content = response
+	s.Requests[0].Validator.RequiredContent = required
+	path := filepath.Join(t.TempDir(), "fixture.json")
+	write(t, path, mustJSON(t, file))
+	_, diag := invoke(t, 1, "--fixtures", path, "--format", "json")
+	if !strings.Contains(diag, routing.ErrEscalatedUnresolved.Error()) ||
+		strings.Contains(diag, response) || strings.Contains(diag, required) {
+		t.Fatalf("unexpected validator diagnostic: %q", diag)
+	}
+}

@@ -69,7 +69,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 			return fail(fmt.Errorf("--fixtures contains an empty path"))
 		}
 	}
-	outputs := []destination{{opts.mdOut, "md"}, {opts.jsonOut, "json"}}
+	outputs := []destination{{path: opts.mdOut, format: "md"}, {path: opts.jsonOut, format: "json"}}
 	if err := checkDestinations(outputs, append([]string{opts.tiers}, paths...)); err != nil {
 		return fail(err)
 	}
