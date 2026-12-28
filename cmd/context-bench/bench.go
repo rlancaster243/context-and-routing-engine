@@ -238,52 +238,19 @@ func replay(rep *sessionReport, s fixtureSession, seed int64, tiers []routing.Ti
 				rep.violate("turn %d: pinned constraint lost or altered: %v", i, err)
 			} else {
 				rep.fail("turn %d assemble: %v", i, err)
-				rep.ConstraintChecks--
+				// Assemble can return the prompt together with a compaction error
+				// (for example a ledger failure). Account that turn so the metrics
+				// cover every turn the manager recorded.
+				if p.Messages != nil || p.SystemPrompt != "" || p.CompactionRecord != nil {
+					accountTurn(rep, mgr, s, &mutated, &evicted, spec, p, i)
+					refs = p.ArtifactRefs
+				} else {
+					rep.ConstraintChecks--
+				}
 			}
 			break
 		}
-		// Simulated mutation: the engine's mutation hooks are unexported, so the
-		// mutation is applied to a copy of the observed pinned messages right
-		// after the first compaction and stays in effect for later turns.
-		observed := p
-		if s.Mutation != nil {
-			if p.CompactionRecord != nil {
-				mutated = true
-			}
-			if mutated {
-				observed.Messages = s.Mutation.apply(s, p.Messages)
-			}
-		}
-		problems := checkPinned(observed, spec)
-		if mutated {
-			problems = append(problems, fmt.Sprintf("simulated mutation: %s constraint %s", s.Mutation.Action, s.Mutation.ConstraintID))
-		}
-		if vErr := mgr.VerifyConstraints(); vErr != nil {
-			problems = append(problems, vErr.Error())
-		}
-		if len(problems) == 0 {
-			rep.ConstraintsRetainedChecks++
-		} else {
-			rep.violate("turn %d: constraint retention failed: %s", i, strings.Join(problems, "; "))
-		}
-		rep.CompactedCumulativeTokens += p.EstimatedTokens
-		rep.compactedTurns++
-		if p.EstimatedTokens > rep.CompactedPeakTokens {
-			rep.CompactedPeakTokens = p.EstimatedTokens
-		}
-		if rec := p.CompactionRecord; rec != nil {
-			rep.CompactionCount++
-			rep.latencies = append(rep.latencies, rec.CompactionLatencyMs)
-			evicted = append(evicted, rec.EvictedRefIDs...)
-			// The manager returns nil even when the pinned prefix alone is above
-			// the low watermark, so TokensAfter is checked directly.
-			if rec.TokensAfter > s.CompactionPolicy.LowWatermarkTokens {
-				rep.violate("turn %d: compaction left %d tokens above low watermark %d", i, rec.TokensAfter, s.CompactionPolicy.LowWatermarkTokens)
-			}
-			if !rec.ConstraintsRetained {
-				rep.violate("turn %d: compaction record reports constraints not retained", i)
-			}
-		}
+		accountTurn(rep, mgr, s, &mutated, &evicted, spec, p, i)
 		refs = p.ArtifactRefs
 		last = p
 		completed = i == len(s.Turns)-1
@@ -292,6 +259,8 @@ func replay(rep *sessionReport, s fixtureSession, seed int64, tiers []routing.Ti
 	if len(compactedHistory) < rep.compactedTurns {
 		rep.compactedTurns = len(compactedHistory)
 	}
+	// Average only the turns that were accounted.
+	compactedHistory = compactedHistory[:rep.compactedTurns]
 	for _, tm := range compactedHistory {
 		rep.hitSumCompacted += tm.PrefixCacheHitRatio
 	}
@@ -324,6 +293,54 @@ func replay(rep *sessionReport, s fixtureSession, seed int64, tiers []routing.Ti
 
 	if len(rep.Errors) == 0 && completed {
 		rep.Routing = routeSession(s, last, seed, tiers, rep)
+	}
+}
+
+// accountTurn records one successfully assembled compacted turn: retention
+// checks (including any simulated mutation), token totals, and the compaction
+// record.
+func accountTurn(rep *sessionReport, mgr *ctxengine.SessionManager, s fixtureSession, mutated *bool, evicted *[]string, spec pinnedSpec, p ctxengine.AssembledPrompt, i int) {
+	// Simulated mutation: the engine's mutation hooks are unexported, so the
+	// mutation is applied to a copy of the observed pinned messages right
+	// after the first compaction and stays in effect for later turns.
+	observed := p
+	if s.Mutation != nil {
+		if p.CompactionRecord != nil {
+			*mutated = true
+		}
+		if *mutated {
+			observed.Messages = s.Mutation.apply(s, p.Messages)
+		}
+	}
+	problems := checkPinned(observed, spec)
+	if *mutated {
+		problems = append(problems, fmt.Sprintf("simulated mutation: %s constraint %s", s.Mutation.Action, s.Mutation.ConstraintID))
+	}
+	if vErr := mgr.VerifyConstraints(); vErr != nil {
+		problems = append(problems, vErr.Error())
+	}
+	if len(problems) == 0 {
+		rep.ConstraintsRetainedChecks++
+	} else {
+		rep.violate("turn %d: constraint retention failed: %s", i, strings.Join(problems, "; "))
+	}
+	rep.CompactedCumulativeTokens += p.EstimatedTokens
+	rep.compactedTurns++
+	if p.EstimatedTokens > rep.CompactedPeakTokens {
+		rep.CompactedPeakTokens = p.EstimatedTokens
+	}
+	if rec := p.CompactionRecord; rec != nil {
+		rep.CompactionCount++
+		rep.latencies = append(rep.latencies, rec.CompactionLatencyMs)
+		*evicted = append(*evicted, rec.EvictedRefIDs...)
+		// The manager returns nil even when the pinned prefix alone is above
+		// the low watermark, so TokensAfter is checked directly.
+		if rec.TokensAfter > s.CompactionPolicy.LowWatermarkTokens {
+			rep.violate("turn %d: compaction left %d tokens above low watermark %d", i, rec.TokensAfter, s.CompactionPolicy.LowWatermarkTokens)
+		}
+		if !rec.ConstraintsRetained {
+			rep.violate("turn %d: compaction record reports constraints not retained", i)
+		}
 	}
 }
 
