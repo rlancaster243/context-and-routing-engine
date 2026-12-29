@@ -3,6 +3,7 @@ package routing
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
@@ -183,5 +184,40 @@ func TestOpenAIInvalidConfig(t *testing.T) {
 		if !errors.Is(err, ErrInvalidInput) {
 			t.Fatalf("NewOpenAIProvider(%q) err = %v, want ErrInvalidInput", baseURL, err)
 		}
+	}
+}
+
+func TestOpenAIUsageValidation(t *testing.T) {
+	for _, tc := range []struct {
+		name                   string
+		prompt, cached, output int64
+		wantErr                error
+	}{
+		{"clamp cached", 10, 12, 2, nil},
+		{"negative cached", 10, -1, 2, ErrInvalidInput},
+		{"negative prompt", -1, 0, 2, ErrInvalidInput},
+		{"negative output", 10, 0, -1, ErrInvalidInput},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				fmt.Fprintf(w, `{"choices":[{"message":{"content":"OK"}}],"usage":{"prompt_tokens":%d,"completion_tokens":%d,"prompt_tokens_details":{"cached_tokens":%d}}}`, tc.prompt, tc.output, tc.cached)
+			}))
+			defer server.Close()
+			provider, err := NewOpenAIProvider(OpenAIConfig{BaseURL: server.URL, Models: driftModels(), Client: server.Client()})
+			if err != nil {
+				t.Fatal(err)
+			}
+			engine, err := NewRouter(Config{Tiers: testTiers(t), Policy: testPolicy(), Provider: provider})
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp, rec, err := engine.Execute(context.Background(), testRequest("usage"), nil)
+			if !errors.Is(err, tc.wantErr) {
+				t.Fatalf("Execute error = %v, want %v", err, tc.wantErr)
+			}
+			if tc.wantErr == nil && (resp.Content != "OK" || rec.InputTokens != tc.prompt || rec.CachedTokens != tc.prompt) {
+				t.Fatalf("expected an answer with clamped usage, got %+v, %+v", resp, rec)
+			}
+		})
 	}
 }

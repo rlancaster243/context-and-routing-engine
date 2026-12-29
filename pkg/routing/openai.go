@@ -2,6 +2,7 @@ package routing
 
 import (
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -23,15 +24,18 @@ type OpenAIConfig struct {
 	Models  map[telemetry.Tier]string
 	Client  *http.Client
 	Timeout time.Duration
+	// PromptEstimators overrides input token estimates for reservations by model tier.
+	PromptEstimators map[telemetry.Tier]PromptEstimator
 }
 
 // OpenAIProvider calls an OpenAI-compatible chat completions endpoint.
 type OpenAIProvider struct {
-	endpoint string
-	apiKey   string
-	models   map[telemetry.Tier]string
-	client   *http.Client
-	timeout  time.Duration
+	endpoint         string
+	apiKey           string
+	models           map[telemetry.Tier]string
+	client           *http.Client
+	timeout          time.Duration
+	promptEstimators map[telemetry.Tier]PromptEstimator
 }
 
 // NewOpenAIProvider validates cfg and constructs an OpenAIProvider.
@@ -61,6 +65,12 @@ func NewOpenAIProvider(cfg OpenAIConfig) (*OpenAIProvider, error) {
 		models[tier] = model
 	}
 
+	for tier, estimator := range cfg.PromptEstimators {
+		if _, ok := models[tier]; !ok || estimator == nil {
+			return nil, fmt.Errorf("routing: invalid prompt estimator for tier %q: %w", tier, ErrInvalidInput)
+		}
+	}
+
 	timeout := cfg.Timeout
 	if timeout == 0 {
 		timeout = defaultOpenAITimeout
@@ -75,11 +85,12 @@ func NewOpenAIProvider(cfg OpenAIConfig) (*OpenAIProvider, error) {
 	}
 
 	return &OpenAIProvider{
-		endpoint: strings.TrimRight(cfg.BaseURL, "/") + "/chat/completions",
-		apiKey:   cfg.APIKey,
-		models:   models,
-		client:   &client,
-		timeout:  timeout,
+		endpoint:         strings.TrimRight(cfg.BaseURL, "/") + "/chat/completions",
+		apiKey:           cfg.APIKey,
+		models:           models,
+		client:           &client,
+		timeout:          timeout,
+		promptEstimators: maps.Clone(cfg.PromptEstimators),
 	}, nil
 }
 

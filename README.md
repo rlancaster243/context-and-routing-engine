@@ -1,6 +1,6 @@
 # Context and Routing Engine
 
-An offline-first Go engine for routing model requests under hard cost and token budgets and for compacting multi-turn context without losing pinned constraints.
+An offline-first Go engine for routing model requests with cost and token budget checks and for compacting multi-turn context without losing pinned constraints.
 
 The project requires Go 1.22 or later and uses only the Go standard library. Automated tests and default benchmark runs are deterministic, use synthetic data, and require no network access, API keys, or external services.
 
@@ -40,7 +40,7 @@ Appended turns grow the active window. When projected tokens exceed the high wat
 
 #### Model routing
 
-Each request gets an initial tier from its difficulty and risk. The router atomically reserves worst-case cost and tokens, dispatches to a provider, reconciles actual usage, and validates the response. Retryable errors retry within the tier. Invalid output or spent retries escalate to the next tier, and a budget cap hit downgrades to a lower tier according to policy. Every final outcome is recorded in the ledger.
+Each request gets an initial tier from its difficulty and risk. The router atomically reserves estimated cost and tokens, dispatches to a provider, reconciles actual usage, and validates the response. Retryable errors retry within the tier. Invalid output or spent retries escalate to the next tier, and a budget cap hit downgrades to a lower tier according to policy. Every final outcome is recorded in the ledger.
 
 ![Model routing workflow: request classification into an initial tier, atomic budget reservation, provider dispatch, reconcile and validate, retry and escalate loops, budget downgrade, and the routing ledger](docs/architecture/model-routing.png)
 
@@ -49,7 +49,9 @@ Each request gets an initial tier from its difficulty and risk. The router atomi
 ## Budgets and determinism
 
 - All costs, prices, and spend caps are stored and calculated as `int64` microdollars (`1 USD = 1,000,000` microdollars). Only CLI and report output formats amounts as human-readable USD.
-- The router atomically reserves worst-case cost and tokens before every dispatch, retry, and fallback, then reconciles actual usage. Budgets apply per request and per run.
+- The router reserves before every dispatch, retry, and fallback, then reconciles actual usage against per-request and per-run budgets. The input part of a live reservation is an estimate. For `OpenAIProvider`, the default is `100 + 24*N + 2*PromptTokens(req)`, where `N` counts messages and adds one for a nonempty system prefix. `Config.PromptEstimators` wins over the provider's per-tier estimator in `OpenAIConfig.PromptEstimators`, which wins over the default. A wrapper or embedding struct that implements `PromptEstimatorProvider` keeps the provider estimate. A wrapper can also pass `provider.PromptEstimator(tier)` through `Config.PromptEstimators`. Providers without an estimator use `PromptTokens(req)`.
+- Use `NewPromptEstimator(fixedOverhead, perMessageOverhead, contentNumerator, contentDenominator)` to set the overheads and scale `PromptTokens(req)` by an integer ratio rounded up. The default is equivalent to `NewPromptEstimator(100, 24, 2, 1)`. Dense content such as digits, hex, or JSON can exceed the default. Configure `StrictOpenAIPromptEstimator` per tier to count one token per UTF-8 byte of content plus the same overheads.
+- A live budget holds only while provider usage stays within the reservation. Usage above the reservation returns `ErrBudgetExceeded`.
 - Both benchmark commands accept `--seed` (default `42`) and produce Markdown and JSON reports. Offline runs use simulated latency, and percentiles use the nearest-rank method.
 - Artifacts are identified by the first 16 lowercase hexadecimal characters of the SHA-256 hash of their exact UTF-8 content. The store detects collisions and corrupted content using the full hash.
 - Both commands exit with `0` on success, `1` on a threshold, budget, or policy violation, and `2` on a usage, invalid input, or I/O error. If both errors occur, `2` takes precedence.
