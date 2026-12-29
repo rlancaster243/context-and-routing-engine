@@ -107,6 +107,7 @@ func TestOpenAIPromptEstimatorPrecedence(t *testing.T) {
 	}
 	overrides[fast] = fixedPromptEstimate(240)
 	wrapper := providerFunc(provider.Complete)
+	embedding := struct{ *OpenAIProvider }{provider}
 	for _, tc := range []struct {
 		name     string
 		provider Provider
@@ -114,6 +115,7 @@ func TestOpenAIPromptEstimatorPrecedence(t *testing.T) {
 		want     int64
 	}{
 		{"provider override", provider, nil, 120},
+		{"embedded provider", embedding, nil, 120},
 		{"router override", provider, fixedPromptEstimate(90), 90},
 		{"wrapper delegation", wrapper, provider.PromptEstimator(fast), 120},
 	} {
@@ -132,6 +134,20 @@ func TestOpenAIPromptEstimatorPrecedence(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestPromptEstimatorWithNilEmbeddedProvider(t *testing.T) {
+	engine, err := NewRouter(Config{
+		Tiers: testTiers(t), Policy: testPolicy(), Provider: struct{ *OpenAIProvider }{},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = engine.Execute(context.Background(), testRequest("nil-embedded-provider"), nil)
+	if !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("Execute returned %v, want ErrInvalidInput", err)
+	}
+	assertSettled(t, engine)
 }
 
 func TestMockDefaultReservation(t *testing.T) {
@@ -184,7 +200,7 @@ func TestPromptEstimatorErrors(t *testing.T) {
 	}{
 		{"negative", fixedPromptEstimate(-1), ErrInvalidInput},
 		{"overflow", fixedPromptEstimate(math.MaxInt64), ErrOverflow},
-		{"caller error", func(Request) (int64, error) { return 0, customErr }, customErr},
+		{"caller error", func(Request) (int64, error) { return 0, customErr }, ErrInvalidInput},
 		{"caller budget error", func(Request) (int64, error) { return 0, ErrBudgetExceeded }, ErrBudgetExceeded},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -199,8 +215,12 @@ func TestPromptEstimatorErrors(t *testing.T) {
 			}
 			req := testRequest("estimator-error")
 			req.Difficulty = DifficultyMedium
-			if _, _, err := engine.Execute(context.Background(), req, nil); !errors.Is(err, tc.want) {
+			_, rec, err := engine.Execute(context.Background(), req, nil)
+			if !errors.Is(err, tc.want) {
 				t.Errorf("Execute returned %v, want %v", err, tc.want)
+			}
+			if tc.name == "caller error" && (!errors.Is(err, customErr) || rec.FailureReason != ErrInvalidInput.Error()) {
+				t.Errorf("custom error = %v, failure reason = %q", err, rec.FailureReason)
 			}
 			if snap := engine.Snapshot(); snap != (BudgetSnapshot{}) {
 				t.Errorf("budget changed after estimator error: %+v", snap)
@@ -209,9 +229,77 @@ func TestPromptEstimatorErrors(t *testing.T) {
 	}
 }
 
+func TestPromptEstimatorContextErrors(t *testing.T) {
+	for _, tc := range []struct {
+		err      error
+		exitCode int
+	}{
+		{context.Canceled, 1},
+		{context.DeadlineExceeded, 2},
+	} {
+		t.Run(tc.err.Error(), func(t *testing.T) {
+			provider := providerFunc(func(context.Context, telemetry.Tier, Request) (Response, error) {
+				t.Fatal("unexpected dispatch")
+				return Response{}, nil
+			})
+			engine, err := NewRouter(Config{
+				Tiers: testTiers(t), Policy: testPolicy(), Provider: provider,
+				PromptEstimators: map[telemetry.Tier]PromptEstimator{
+					telemetry.TierFast: func(Request) (int64, error) { return 0, tc.err },
+				},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			req := testRequest("estimator-context-error")
+			req.Difficulty = DifficultyLow
+			_, _, err = engine.Execute(context.Background(), req, nil)
+			if !errors.Is(err, tc.err) || errors.Is(err, ErrInvalidInput) {
+				t.Errorf("Execute returned %v, want %v without ErrInvalidInput", err, tc.err)
+			}
+			if got := ExitCode(err); got != tc.exitCode {
+				t.Errorf("ExitCode(%v) = %d, want %d", err, got, tc.exitCode)
+			}
+		})
+	}
+}
+
 func TestDefaultOpenAIPromptEstimatorWithoutSystemPrefix(t *testing.T) {
 	req := Request{Messages: []Message{{Role: "user", Content: "abc"}, {Role: "assistant"}}}
-	if got, err := DefaultOpenAIPromptEstimator(req); got != 85 || err != nil {
-		t.Errorf("estimate = %d, %v, want 85", got, err)
+	if got, err := DefaultOpenAIPromptEstimator(req); got != 150 || err != nil {
+		t.Errorf("estimate = %d, %v, want 150", got, err)
+	}
+}
+
+func TestNewPromptEstimator(t *testing.T) {
+	for _, args := range [][4]int64{{-1, 0, 1, 1}, {0, -1, 1, 1}, {0, 0, -1, 1}, {0, 0, 1, 0}, {0, 0, 1, -1}} {
+		if _, err := NewPromptEstimator(args[0], args[1], args[2], args[3]); !errors.Is(err, ErrInvalidInput) {
+			t.Errorf("NewPromptEstimator(%v) = %v", args, err)
+		}
+	}
+	req := Request{SystemPrefix: "é", Messages: []Message{{Content: "12345"}}}
+	for _, tc := range []struct {
+		args [4]int64
+		want int64
+		err  error
+	}{
+		{[4]int64{100, 24, 2, 1}, 154, nil},
+		{[4]int64{3, 4, 1, 2}, 13, nil},
+		{[4]int64{3, 4, 0, 2}, 11, nil},
+		{[4]int64{0, 0, math.MaxInt64, math.MaxInt64}, 3, nil},
+		{[4]int64{0, 0, math.MaxInt64, 2}, 0, ErrOverflow},
+		{[4]int64{math.MaxInt64, 0, 1, 1}, 0, ErrOverflow},
+		{[4]int64{0, math.MaxInt64, 0, 1}, 0, ErrOverflow},
+	} {
+		estimate, err := NewPromptEstimator(tc.args[0], tc.args[1], tc.args[2], tc.args[3])
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, err := estimate(req); got != tc.want || !errors.Is(err, tc.err) {
+			t.Errorf("estimate with %v = %d, %v, want %d, %v", tc.args, got, err, tc.want, tc.err)
+		}
+	}
+	if got, err := StrictOpenAIPromptEstimator(req); got != 155 || err != nil {
+		t.Errorf("strict estimate = %d, %v, want 155", got, err)
 	}
 }

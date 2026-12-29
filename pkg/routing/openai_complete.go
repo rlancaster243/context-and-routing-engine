@@ -121,6 +121,9 @@ func (p *OpenAIProvider) Complete(ctx context.Context, tier telemetry.Tier, req 
 		if env.Usage.PromptTokensDetails != nil {
 			cached = env.Usage.PromptTokensDetails.CachedTokens
 		}
+		if prompt := *env.Usage.PromptTokens; prompt >= 0 && cached > prompt {
+			cached = prompt
+		}
 		resp.Usage = telemetry.TokenUsage{
 			InputTokens:  *env.Usage.PromptTokens,
 			CachedTokens: cached,

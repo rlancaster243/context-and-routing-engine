@@ -136,3 +136,17 @@ func AttemptFromContext(ctx context.Context) (int64, bool) {
 	n, ok := ctx.Value(attemptKey{}).(int64)
 	return n, ok
 }
+
+func classifyPromptEstimatorError(err error) error {
+	for _, sentinel := range failureReasonOrder {
+		if errors.Is(err, sentinel) {
+			return err
+		}
+	}
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) ||
+		errors.Is(err, ErrTimeout) || errors.Is(err, ErrValidation) ||
+		errors.Is(err, telemetry.ErrInvalidInput) || errors.Is(err, telemetry.ErrOverflow) {
+		return err
+	}
+	return errors.Join(ErrInvalidInput, err)
+}

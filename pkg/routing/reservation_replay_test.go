@@ -81,14 +81,23 @@ func TestOpenAIMultiMessageReservation(t *testing.T) {
 	if got, err := PromptTokens(req); got != 571 || err != nil {
 		t.Fatalf("PromptTokens = %d, %v, want 571", got, err)
 	}
-	if got, err := DefaultOpenAIPromptEstimator(req); got != 984 || err != nil {
-		t.Fatalf("estimate = %d, %v, want 984", got, err)
+	if got, err := DefaultOpenAIPromptEstimator(req); got != 1554 || err != nil {
+		t.Fatalf("estimate = %d, %v, want 1554", got, err)
 	}
 	replayReservation(t, req, telemetry.TierFast, false, replayUsage{input: 961, output: 64}, "OK")
 }
 
 func replayReservation(t *testing.T, req Request, tier telemetry.Tier, alwaysFrontier bool, usage replayUsage, answer string) {
 	t.Helper()
+	replayWithEstimator(t, req, tier, alwaysFrontier, usage, answer, nil, []int64{64, 128, 256, 320, 1024})
+}
+
+func replayWithEstimator(t *testing.T, req Request, tier telemetry.Tier, alwaysFrontier bool, usage replayUsage, answer string, strict PromptEstimator, limits []int64) {
+	t.Helper()
+	messages := len(req.Messages)
+	if req.SystemPrefix != "" {
+		messages++
+	}
 	prices := map[telemetry.Tier]TierConfig{
 		telemetry.TierFast:     {Tier: telemetry.TierFast, InputMicroUSDPerMillion: 100000, CachedInputMicroUSDPerMillion: 100000, OutputMicroUSDPerMillion: 300000},
 		telemetry.TierBalanced: {Tier: telemetry.TierBalanced, InputMicroUSDPerMillion: 300000, CachedInputMicroUSDPerMillion: 6000, OutputMicroUSDPerMillion: 1200000},
@@ -102,7 +111,7 @@ func replayReservation(t *testing.T, req Request, tier telemetry.Tier, alwaysFro
 			http.Error(w, "invalid request", http.StatusBadRequest)
 			return
 		}
-		if payload.Model != models[tier] || payload.MaxTokens < usage.output || len(payload.Messages) != len(req.Messages)+1 {
+		if payload.Model != models[tier] || payload.MaxTokens < usage.output || (req.MaxOutputTokens != 0 && payload.MaxTokens != req.MaxOutputTokens) || len(payload.Messages) != messages {
 			t.Errorf("unexpected request for model %s with %d output tokens and %d messages", payload.Model, payload.MaxTokens, len(payload.Messages))
 		}
 		if err := json.NewEncoder(w).Encode(map[string]any{
@@ -122,16 +131,24 @@ func replayReservation(t *testing.T, req Request, tier telemetry.Tier, alwaysFro
 		t.Fatal(err)
 	}
 
-	prompt, err := PromptTokens(req)
+	estimator := DefaultOpenAIPromptEstimator
+	var overrides map[telemetry.Tier]PromptEstimator
+	if strict != nil {
+		estimator = strict
+		overrides = map[telemetry.Tier]PromptEstimator{tier: strict}
+	}
+	input, err := estimator(req)
 	if err != nil {
 		t.Fatal(err)
 	}
-	input := 75 + 4*int64(len(req.Messages)+1) + (3*prompt+1)/2
+	if strict == nil && 4*input < 5*usage.input {
+		t.Fatalf("default estimate %d is below 125%% of recorded input %d", input, usage.input)
+	}
 	if input < usage.input {
 		t.Fatalf("estimate %d does not cover recorded input %d", input, usage.input)
 	}
 
-	for _, limit := range []int64{64, 128, 256, 320, 1024} {
+	for _, limit := range limits {
 		if limit < usage.output {
 			continue
 		}
@@ -146,9 +163,10 @@ func replayReservation(t *testing.T, req Request, tier telemetry.Tier, alwaysFro
 			req.MaxCostMicroUSD = cost
 			tokenCap := input + limit
 			engine, err := NewRouter(Config{
-				Tiers:          []TierConfig{prices[telemetry.TierFast], prices[telemetry.TierBalanced], prices[telemetry.TierFrontier]},
-				Provider:       provider,
-				AlwaysFrontier: alwaysFrontier,
+				Tiers:            []TierConfig{prices[telemetry.TierFast], prices[telemetry.TierBalanced], prices[telemetry.TierFrontier]},
+				Provider:         provider,
+				AlwaysFrontier:   alwaysFrontier,
+				PromptEstimators: overrides,
 				Policy: BudgetPolicy{
 					PerRequestMaxMicroUSD: cost, PerRunMaxMicroUSD: cost,
 					PerRequestMaxTokens: tokenCap, PerRunMaxTokens: tokenCap,
@@ -161,7 +179,7 @@ func replayReservation(t *testing.T, req Request, tier telemetry.Tier, alwaysFro
 			if err != nil || resp.Content != answer || resp.Tier != tier || !rec.Succeeded {
 				t.Fatalf("Execute = %+v, %+v, %v", resp, rec, err)
 			}
-			if rec.InputTokens != usage.input || rec.CachedTokens != usage.cached || rec.OutputTokens != usage.output {
+			if rec.InputTokens != usage.input || rec.CachedTokens != min(usage.input, usage.cached) || rec.OutputTokens != usage.output {
 				t.Errorf("recorded usage = %+v, want %+v", rec, usage)
 			}
 			snap := engine.Snapshot()

@@ -50,13 +50,13 @@ func (e *Engine) reserve(st *execState, tier int) (*reservation, error) {
 
 	input := st.prompt
 	estimator := e.promptEstimators[tc.Tier]
-	if provider, ok := e.provider.(*OpenAIProvider); ok && estimator == nil {
+	if provider, ok := e.provider.(PromptEstimatorProvider); estimator == nil && ok && !isTypedNil(provider) {
 		estimator = provider.PromptEstimator(tc.Tier)
 	}
 	if estimator != nil {
 		estimate, err := estimator(st.req)
 		if err != nil {
-			return nil, fmt.Errorf("routing: prompt estimate for tier %q: %w", tc.Tier, err)
+			return nil, fmt.Errorf("routing: prompt estimate for tier %q: %w", tc.Tier, classifyPromptEstimatorError(err))
 		}
 		input = estimate
 	}
