@@ -43,7 +43,7 @@ func TestMockHTTPDrift(t *testing.T) {
 
 					normal, err := NewOpenAIProvider(OpenAIConfig{
 						BaseURL: server.URL,
-						APIKey:  "synthetic-test-key",
+						APIKey:  NewAPIKey("synthetic-test-key"),
 						Models:  driftModels(),
 						Client:  server.Client(),
 						Timeout: 5 * time.Second,
@@ -53,7 +53,7 @@ func TestMockHTTPDrift(t *testing.T) {
 					}
 					short, err := NewOpenAIProvider(OpenAIConfig{
 						BaseURL: server.URL,
-						APIKey:  "synthetic-test-key",
+						APIKey:  NewAPIKey("synthetic-test-key"),
 						Models:  driftModels(),
 						Client:  server.Client(),
 						Timeout: 20 * time.Millisecond,

@@ -19,10 +19,38 @@ const (
 	defaultOpenAITimeout = 30 * time.Second
 )
 
+// APIKey holds an OpenAI-compatible API key. Its zero value represents an empty key.
+type APIKey struct {
+	// A closure keeps the string out of fields that fmt can traverse.
+	reveal func() string
+}
+
+// NewAPIKey wraps a key for use in OpenAIConfig.
+func NewAPIKey(key string) APIKey {
+	if key == "" {
+		return APIKey{}
+	}
+	return APIKey{reveal: func() string { return key }}
+}
+
+func (key APIKey) value() string {
+	if key.reveal == nil {
+		return ""
+	}
+	return key.reveal()
+}
+
+// UnmarshalText sets the key from plain text. The JSON decoder calls it for
+// strings and handles type errors and null itself.
+func (key *APIKey) UnmarshalText(text []byte) error {
+	*key = NewAPIKey(string(text))
+	return nil
+}
+
 // OpenAIConfig configures an OpenAI-compatible chat completions provider.
 type OpenAIConfig struct {
 	BaseURL string
-	APIKey  string
+	APIKey  APIKey
 	Models  map[telemetry.Tier]string
 	Client  *http.Client
 	Timeout time.Duration
@@ -33,17 +61,16 @@ type OpenAIConfig struct {
 // MarshalJSON encodes the config without exposing its API key.
 func (cfg OpenAIConfig) MarshalJSON() ([]byte, error) {
 	type config OpenAIConfig
-	cfg.APIKey = ""
 	return json.Marshal(struct {
 		config
-		APIKey string `json:",omitempty"`
+		APIKey *APIKey `json:",omitempty"`
 	}{config: config(cfg)})
 }
 
 // OpenAIProvider calls an OpenAI-compatible chat completions endpoint.
 type OpenAIProvider struct {
 	endpoint         string
-	apiKey           string
+	apiKey           APIKey
 	models           map[telemetry.Tier]string
 	client           *http.Client
 	timeout          time.Duration
@@ -54,16 +81,44 @@ const redactedAPIKey = "<REDACTED>"
 
 // Format prints a copy of the config with its API key redacted.
 func (cfg OpenAIConfig) Format(state fmt.State, verb rune) {
-	type printableConfig OpenAIConfig
-	cfg.APIKey = redactedAPIKey
-	formatOpenAI(state, verb, printableConfig(cfg), "routing.OpenAIConfig")
+	type printableConfig struct {
+		BaseURL          string
+		APIKey           string
+		Models           map[telemetry.Tier]string
+		Client           *http.Client
+		Timeout          time.Duration
+		PromptEstimators map[telemetry.Tier]PromptEstimator
+	}
+	printable := printableConfig{
+		BaseURL:          cfg.BaseURL,
+		APIKey:           redactedAPIKey,
+		Models:           cfg.Models,
+		Client:           cfg.Client,
+		Timeout:          cfg.Timeout,
+		PromptEstimators: cfg.PromptEstimators,
+	}
+	formatOpenAI(state, verb, printable, "routing.OpenAIConfig")
 }
 
 // Format prints a copy of the provider with its API key redacted.
 func (p OpenAIProvider) Format(state fmt.State, verb rune) {
-	type printableProvider OpenAIProvider
-	p.apiKey = redactedAPIKey
-	formatOpenAI(state, verb, printableProvider(p), "routing.OpenAIProvider")
+	type printableProvider struct {
+		endpoint         string
+		apiKey           string
+		models           map[telemetry.Tier]string
+		client           *http.Client
+		timeout          time.Duration
+		promptEstimators map[telemetry.Tier]PromptEstimator
+	}
+	printable := printableProvider{
+		endpoint:         p.endpoint,
+		apiKey:           redactedAPIKey,
+		models:           p.models,
+		client:           p.client,
+		timeout:          p.timeout,
+		promptEstimators: p.promptEstimators,
+	}
+	formatOpenAI(state, verb, printable, "routing.OpenAIProvider")
 }
 
 func formatOpenAI(state fmt.State, verb rune, value any, typeName string) {
@@ -177,7 +232,7 @@ func NewOpenAIProviderFromEnv() (*OpenAIProvider, error) {
 
 	return NewOpenAIProvider(OpenAIConfig{
 		BaseURL: baseURL,
-		APIKey:  apiKey,
+		APIKey:  NewAPIKey(apiKey),
 		Models: map[telemetry.Tier]string{
 			telemetry.TierFast:     fastModel,
 			telemetry.TierBalanced: balancedModel,
