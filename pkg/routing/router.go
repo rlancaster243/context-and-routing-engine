@@ -87,7 +87,8 @@ func (e *Engine) execute(ctx context.Context, st *execState, validate Validator)
 		}
 
 		res, err := e.reserve(st, target)
-		if errors.Is(err, ErrBudgetExceeded) && e.policy.DowngradeOnCap && !e.alwaysFrontier {
+		// Only a reservation cap denial permits downgrade. Estimator errors are wrapped.
+		if err == ErrBudgetExceeded && e.policy.DowngradeOnCap && !e.alwaysFrontier {
 			for lower := target - 1; lower >= 0; lower-- {
 				r, rerr := e.reserve(st, lower)
 				if rerr == nil {
@@ -98,7 +99,7 @@ func (e *Engine) execute(ctx context.Context, st *execState, validate Validator)
 					downgraded = true
 					break
 				}
-				if !errors.Is(rerr, ErrBudgetExceeded) {
+				if rerr != ErrBudgetExceeded {
 					err = rerr
 					break
 				}

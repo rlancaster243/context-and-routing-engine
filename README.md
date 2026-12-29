@@ -49,7 +49,7 @@ Each request gets an initial tier from its difficulty and risk. The router atomi
 ## Budgets and determinism
 
 - All costs, prices, and spend caps are stored and calculated as `int64` microdollars (`1 USD = 1,000,000` microdollars). Only CLI and report output formats amounts as human-readable USD.
-- The router atomically reserves worst-case cost and tokens before every dispatch, retry, and fallback, then reconciles actual usage. Budgets apply per request and per run.
+- The router atomically reserves worst-case cost and tokens before every dispatch, retry, and fallback, then reconciles actual usage. Budgets apply per request and per run. For OpenAI-compatible requests, the default input reservation estimate is `75 + 4*N + ceil(3*PromptTokens(req)/2)`, where `N` counts chat messages including a nonempty system prefix. Callers can calibrate this estimate per tier with `OpenAIConfig.PromptEstimators` or `Config.PromptEstimators`. Reported usage above the reservation still returns `ErrBudgetExceeded`.
 - Both benchmark commands accept `--seed` (default `42`) and produce Markdown and JSON reports. Offline runs use simulated latency, and percentiles use the nearest-rank method.
 - Artifacts are identified by the first 16 lowercase hexadecimal characters of the SHA-256 hash of their exact UTF-8 content. The store detects collisions and corrupted content using the full hash.
 - Both commands exit with `0` on success, `1` on a threshold, budget, or policy violation, and `2` on a usage, invalid input, or I/O error. If both errors occur, `2` takes precedence.

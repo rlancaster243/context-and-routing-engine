@@ -1,6 +1,10 @@
 package routing
 
-import "github.com/rlancaster243/context-and-routing-engine/pkg/telemetry"
+import (
+	"fmt"
+
+	"github.com/rlancaster243/context-and-routing-engine/pkg/telemetry"
+)
 
 // BudgetSnapshot captures point-in-time settled and reserved budget counters.
 type BudgetSnapshot struct {
@@ -44,12 +48,25 @@ func (e *Engine) reserve(st *execState, tier int) (*reservation, error) {
 	}
 	tc := e.tiers[tier]
 
-	tokens, err := add(st.prompt, st.req.MaxOutputTokens)
+	input := st.prompt
+	estimator := e.promptEstimators[tc.Tier]
+	if provider, ok := e.provider.(*OpenAIProvider); ok && estimator == nil {
+		estimator = provider.PromptEstimator(tc.Tier)
+	}
+	if estimator != nil {
+		estimate, err := estimator(st.req)
+		if err != nil {
+			return nil, fmt.Errorf("routing: prompt estimate for tier %q: %w", tc.Tier, err)
+		}
+		input = estimate
+	}
+
+	tokens, err := add(input, st.req.MaxOutputTokens)
 	if err != nil {
 		return nil, err
 	}
 	cost, err := telemetry.CalculateCostMicroUSD(telemetry.TokenUsage{
-		InputTokens:  st.prompt,
+		InputTokens:  input,
 		OutputTokens: st.req.MaxOutputTokens,
 	}, tc.Price())
 	if err != nil {
@@ -77,7 +94,7 @@ func (e *Engine) reserve(st *execState, tier int) (*reservation, error) {
 
 	return &reservation{
 		tier:   tier,
-		input:  st.prompt,
+		input:  input,
 		output: st.req.MaxOutputTokens,
 		tokens: tokens,
 		cost:   cost,

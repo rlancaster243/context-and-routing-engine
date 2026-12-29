@@ -2,6 +2,7 @@ package routing
 
 import (
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"sync"
@@ -16,19 +17,23 @@ type Config struct {
 	Provider       Provider
 	Ledger         telemetry.Ledger
 	AlwaysFrontier bool
+	// PromptEstimators overrides input token estimates for reservations by tier.
+	// Entries take precedence over a provider's reservation estimates.
+	PromptEstimators map[telemetry.Tier]PromptEstimator
 }
 
 // Engine executes budget-governed, tier-escalating requests with isolated accounting.
 type Engine struct {
-	mu             sync.Mutex
-	tiers          []TierConfig
-	index          map[telemetry.Tier]int
-	policy         BudgetPolicy
-	provider       Provider
-	ledger         telemetry.Ledger
-	alwaysFrontier bool
-	budget         BudgetSnapshot
-	failed         bool
+	mu               sync.Mutex
+	tiers            []TierConfig
+	index            map[telemetry.Tier]int
+	policy           BudgetPolicy
+	provider         Provider
+	ledger           telemetry.Ledger
+	alwaysFrontier   bool
+	promptEstimators map[telemetry.Tier]PromptEstimator
+	budget           BudgetSnapshot
+	failed           bool
 }
 
 type execState struct {
@@ -82,13 +87,20 @@ func NewRouter(cfg Config) (*Engine, error) {
 		index[tc.Tier] = i
 	}
 
+	for tier, estimator := range cfg.PromptEstimators {
+		if _, ok := index[tier]; !ok || estimator == nil {
+			return nil, fmt.Errorf("routing: invalid prompt estimator for tier %q: %w", tier, ErrInvalidInput)
+		}
+	}
+
 	return &Engine{
-		tiers:          tiers,
-		index:          index,
-		policy:         cfg.Policy,
-		provider:       cfg.Provider,
-		ledger:         ledger,
-		alwaysFrontier: cfg.AlwaysFrontier,
+		tiers:            tiers,
+		index:            index,
+		policy:           cfg.Policy,
+		provider:         cfg.Provider,
+		ledger:           ledger,
+		alwaysFrontier:   cfg.AlwaysFrontier,
+		promptEstimators: maps.Clone(cfg.PromptEstimators),
 	}, nil
 }
 
