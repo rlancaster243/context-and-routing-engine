@@ -188,7 +188,7 @@ func TestPromptEstimatorErrors(t *testing.T) {
 		if _, err := NewRouter(Config{Tiers: tiers, Provider: provider, PromptEstimators: estimators}); !errors.Is(err, ErrInvalidInput) {
 			t.Errorf("NewRouter returned %v, want ErrInvalidInput", err)
 		}
-		if _, err := NewOpenAIProvider(OpenAIConfig{BaseURL: "http://example.invalid", Models: driftModels(), PromptEstimators: estimators}); !errors.Is(err, ErrInvalidInput) {
+		if _, err := NewOpenAIProvider(OpenAIConfig{BaseURL: "http://127.0.0.1", Models: driftModels(), PromptEstimators: estimators}); !errors.Is(err, ErrInvalidInput) {
 			t.Errorf("NewOpenAIProvider returned %v, want ErrInvalidInput", err)
 		}
 	}

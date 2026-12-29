@@ -85,26 +85,36 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 
-	tiers, err := loadTiers(o.tiers)
-	if err != nil {
-		fmt.Fprintf(stderr, "context-bench: %v\n", err)
-		return 2
-	}
-
 	paths := []string{o.fixtures}
 	for _, p := range []string{o.edge, o.invalid} {
 		if p != "" {
 			paths = append(paths, p)
 		}
 	}
+	outputs := []destination{{path: o.md}, {path: o.json}}
+	inputs := append([]string{o.tiers}, paths...)
+	recorded := identifyInputs(inputs)
+	if err := checkDestinations(outputs, recorded); err != nil {
+		fmt.Fprintf(stderr, "context-bench: %v\n", err)
+		return 2
+	}
+
+	tiers, tiersIdentity, err := loadTiers(o.tiers)
+	if err != nil {
+		fmt.Fprintf(stderr, "context-bench: %v\n", err)
+		return 2
+	}
+
+	loaded := []pathIdentity{tiersIdentity}
 	var names []string
 	var sessions []sessionReport
 	for _, p := range paths {
-		doc, err := loadFixtures(p)
+		doc, identity, err := loadFixtures(p)
 		if err != nil {
 			fmt.Fprintf(stderr, "context-bench: %v\n", err)
 			return 2
 		}
+		loaded = append(loaded, identity)
 		name := filepath.Base(p)
 		names = append(names, name)
 		for _, s := range doc.Sessions {
@@ -120,6 +130,11 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	mdBytes := renderMarkdown(rep)
 
+	if err := recheckDestinations(outputs, inputs, recorded, loaded); err != nil {
+		fmt.Fprintf(stderr, "context-bench: %v\n", err)
+		return 2
+	}
+
 	code := rep.ExitCode
 	if o.md == "" && o.json == "" {
 		out := mdBytes
@@ -131,15 +146,13 @@ func run(args []string, stdout, stderr io.Writer) int {
 			code = 2
 		}
 	}
-	for _, w := range []struct {
-		path string
-		data []byte
-	}{{o.md, mdBytes}, {o.json, jsonBytes}} {
-		if w.path == "" {
+	data := [][]byte{mdBytes, jsonBytes}
+	for i, output := range outputs {
+		if output.path == "" {
 			continue
 		}
-		if err := os.WriteFile(w.path, w.data, 0o644); err != nil {
-			fmt.Fprintf(stderr, "context-bench: write report %s: %s\n", displayPath(w.path), scrub(err, w.path))
+		if err := output.write(data[i]); err != nil {
+			fmt.Fprintf(stderr, "context-bench: write report %s: %s\n", displayPath(output.path), scrub(err, output.path))
 			code = 2
 		}
 	}

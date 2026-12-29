@@ -2,7 +2,7 @@
 
 An offline-first Go engine for routing model requests with cost and token budget checks and for compacting multi-turn context without losing pinned constraints.
 
-The project requires Go 1.22 or later and uses only the Go standard library. Automated tests and default benchmark runs are deterministic, use synthetic data, and require no network access, API keys, or external services.
+The project requires Go 1.27.5 or later and uses only the Go standard library. Automated tests and default benchmark runs are deterministic, use synthetic data, and require no network access, API keys, or external services.
 
 **Status:** `pkg/telemetry/`, `pkg/routing/`, and `pkg/ctxengine/` are implemented, and the synthetic fixtures are in `testdata/`. `cmd/context-bench/` is implemented and reports the raw-versus-compacted context comparison below. `cmd/router-bench/` is also implemented and reports the tiered-routing comparison below. Measured seed `42` results for both benchmarks are in [Benchmark results](#benchmark-results).
 
@@ -50,6 +50,7 @@ Each request gets an initial tier from its difficulty and risk. The router atomi
 
 - All costs, prices, and spend caps are stored and calculated as `int64` microdollars (`1 USD = 1,000,000` microdollars). Only CLI and report output formats amounts as human-readable USD.
 - The router reserves before every dispatch, retry, and fallback, then reconciles actual usage against per-request and per-run budgets. The input part of a live reservation is an estimate. For `OpenAIProvider`, the default is `100 + 24*N + 2*PromptTokens(req)`, where `N` counts messages and adds one for a nonempty system prefix. `Config.PromptEstimators` wins over the provider's per-tier estimator in `OpenAIConfig.PromptEstimators`, which wins over the default. A wrapper or embedding struct that implements `PromptEstimatorProvider` keeps the provider estimate. A wrapper can also pass `provider.PromptEstimator(tier)` through `Config.PromptEstimators`. Providers without an estimator use `PromptTokens(req)`.
+- The OpenAI-compatible provider accepts plain HTTP base URLs only for localhost or a loopback IP address. HTTPS is allowed for any host.
 - Use `NewPromptEstimator(fixedOverhead, perMessageOverhead, contentNumerator, contentDenominator)` to set the overheads and scale `PromptTokens(req)` by an integer ratio rounded up. The default is equivalent to `NewPromptEstimator(100, 24, 2, 1)`. Dense content such as digits, hex, or JSON can exceed the default. Configure `StrictOpenAIPromptEstimator` per tier to count one token per UTF-8 byte of content plus the same overheads.
 - A live budget holds only while provider usage stays within the reservation. Usage above the reservation returns `ErrBudgetExceeded`.
 - Both benchmark commands accept `--seed` (default `42`) and produce Markdown and JSON reports. Offline runs use simulated latency, and percentiles use the nearest-rank method.

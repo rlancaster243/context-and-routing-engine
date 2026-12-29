@@ -2,10 +2,12 @@ package routing
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -219,5 +221,115 @@ func TestOpenAIUsageValidation(t *testing.T) {
 				t.Fatalf("expected an answer with clamped usage, got %+v, %+v", resp, rec)
 			}
 		})
+	}
+}
+
+func TestOpenAIKeyRedaction(t *testing.T) {
+	const key = "dummy-test-value"
+	cfg := OpenAIConfig{BaseURL: "https://example.com/v1", APIKey: key, Models: driftModels()}
+	provider, err := NewOpenAIProvider(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		value       any
+		sharpPrefix string
+	}{
+		{cfg, "routing.OpenAIConfig{"},
+		{&cfg, "routing.OpenAIConfig{"},
+		{*provider, "routing.OpenAIProvider{"},
+		{provider, "routing.OpenAIProvider{"},
+	} {
+		value := tc.value
+		for _, format := range []string{"%v", "%+v", "%#v", "%s"} {
+			got := fmt.Sprintf(format, value)
+			if strings.Contains(got, key) || !strings.Contains(got, "<REDACTED>") {
+				t.Errorf("%T with %q did not redact the API key", value, format)
+			}
+			if format == "%#v" && !strings.HasPrefix(got, tc.sharpPrefix) {
+				t.Errorf("%T with %%#v did not retain its type name", value)
+			}
+		}
+	}
+	for _, value := range []any{(*OpenAIConfig)(nil), (*OpenAIProvider)(nil)} {
+		for _, format := range []string{"%v", "%+v", "%#v", "%s"} {
+			if got := fmt.Sprintf(format, value); !strings.Contains(got, "nil") || strings.Contains(got, "%!") {
+				t.Errorf("%T with %q = %q, want nil pointer representation", value, format, got)
+			}
+		}
+	}
+
+	data, err := json.Marshal(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), key) || fields["APIKey"] != nil {
+		t.Error("JSON contains the API key field or value")
+	}
+	if string(fields["BaseURL"]) != `"https://example.com/v1"` || fields["Models"] == nil {
+		t.Error("JSON lost non-secret config fields")
+	}
+	var decoded OpenAIConfig
+	if err := json.Unmarshal([]byte(`{"APIKey":"`+key+`","BaseURL":"https://example.com/v1"}`), &decoded); err != nil {
+		t.Fatal(err)
+	}
+	if decoded.APIKey != key || decoded.BaseURL != cfg.BaseURL {
+		t.Error("JSON did not decode the API key and base URL")
+	}
+
+	if cfg.APIKey != key || provider.apiKey != key {
+		t.Error("formatting changed the stored API key")
+	}
+}
+
+func TestOpenAIBaseURLTransport(t *testing.T) {
+	for _, tc := range []struct {
+		url       string
+		wantValid bool
+	}{
+		{"http://localhost", true},
+		{"http://LOCALHOST:8080", true},
+		{"http://127.0.0.1", true},
+		{"http://127.0.0.2:8080", true},
+		{"http://[::1]", true},
+		{"http://[::1]:8080", true},
+		{"http://localhost.example.com", false},
+		{"http://127.0.0.1.example.com", false},
+		{"http://localhost.", false},
+		{"http://localhoſt", false},
+		{"http://example.com:8080", false},
+		{"http://192.0.2.1", false},
+		{"http://[2001:db8::1]", false},
+		{"http://:8080", false},
+		{"https:///v1", false},
+		{"https://example.com/v1", true},
+	} {
+		t.Run(tc.url, func(t *testing.T) {
+			_, err := NewOpenAIProvider(OpenAIConfig{BaseURL: tc.url, Models: driftModels()})
+			if tc.wantValid && err != nil {
+				t.Fatalf("valid base URL rejected: %v", err)
+			}
+			if !tc.wantValid && !errors.Is(err, ErrInvalidInput) {
+				t.Fatalf("error = %v, want ErrInvalidInput", err)
+			}
+		})
+	}
+}
+
+func TestOpenAIPlainHTTPLocalhostEndpoint(t *testing.T) {
+	provider, err := NewOpenAIProvider(OpenAIConfig{
+		BaseURL: "http://LoCaLhOsT:8080/v1/",
+		Models:  driftModels(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = "http://localhost:8080/v1/chat/completions"
+	if provider.endpoint != want {
+		t.Errorf("endpoint = %q, want %q", provider.endpoint, want)
 	}
 }

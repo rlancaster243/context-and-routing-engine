@@ -134,7 +134,7 @@ func TestAdapterMapping(t *testing.T) {
 // TestAdapterRealEngines wires a real manager into a real routing engine and
 // checks the two packages agree on the prompt size.
 func TestAdapterRealEngines(t *testing.T) {
-	doc, err := loadFixtures(benchFixture)
+	doc, _, err := loadFixtures(benchFixture)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -164,7 +164,7 @@ func TestAdapterRealEngines(t *testing.T) {
 		t.Fatalf("routing prompt tokens %d (err %v) != ctxengine estimate %d", n, err, last.EstimatedTokens)
 	}
 	rep := &sessionReport{}
-	tiers, err := loadTiers(tiersFixture)
+	tiers, _, err := loadTiers(tiersFixture)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,11 +212,11 @@ func TestOtherSeedsWork(t *testing.T) {
 // TestSeedReachesManager guards the explicit Seed carry-forward: seed 0 must
 // be honoured verbatim by the manager rather than silently replaced.
 func TestSeedReachesManager(t *testing.T) {
-	doc, err := loadFixtures(benchFixture)
+	doc, _, err := loadFixtures(benchFixture)
 	if err != nil {
 		t.Fatal(err)
 	}
-	tiers, err := loadTiers(tiersFixture)
+	tiers, _, err := loadTiers(tiersFixture)
 	if err != nil {
 		t.Fatal(err)
 	}
