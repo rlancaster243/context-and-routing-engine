@@ -38,7 +38,7 @@ Anyone who clones `context-and-routing-engine` can run `go test -race ./...` and
 
 ## Limits
 
-- Go 1.22+ using the Go standard library first; zero external database or network dependencies for tests and default benchmarks.
+- Go 1.27.5 or later using the Go standard library first; zero external database or network dependencies for tests and default benchmarks.
 - All automated tests and default benchmark runs must be 100% offline, deterministic, and $0 cost.
 - Context code lives under `pkg/ctxengine/` (package `ctxengine`), the CLI under `cmd/context-bench/`, and synthetic transcripts under `testdata/ctxengine/`. `pkg/ctxengine/` uses only the exported API of `pkg/telemetry/`. Only `cmd/context-bench/` also uses the exported API of `pkg/routing/`, and by default it reads the tier definitions in `testdata/routing/tiers.json`. Context code never depends on `cmd/router-bench/`. The package name `ctxengine` avoids a collision with the Go standard library `context` package.
 - History is never silently discarded: every compaction emits an audit record listing evicted item IDs, token counts before/after, compaction latency, and verification status of pinned constraints. `pkg/ctxengine/` defines `CompactionRecord` and `RecordCompaction(w telemetry.JSONLWriter, rec CompactionRecord) error`; `RecordCompaction` writes the record through `pkg/telemetry`'s generic `AppendJSONL` helper. `pkg/telemetry/` contains no compaction-specific types or methods.

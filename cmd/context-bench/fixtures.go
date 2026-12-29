@@ -97,13 +97,30 @@ func (s fixtureSession) constraints() []ctxengine.Constraint {
 	return out
 }
 
-// loadFixtures reads and strictly parses one fixture document.
-func loadFixtures(path string) (*fixtureDoc, error) {
-	data, err := os.ReadFile(path)
+// readInput captures the identity from the same descriptor used for the read.
+func readInput(path string) ([]byte, pathIdentity, error) {
+	file, err := os.Open(path)
 	if err != nil {
-		return nil, fmt.Errorf("%w: read fixtures %s: %s", errInput, displayPath(path), scrub(err, path))
+		return nil, pathIdentity{}, err
 	}
-	return parseFixtures(data, displayPath(path))
+	defer file.Close()
+
+	info, err := file.Stat()
+	if err != nil {
+		return nil, pathIdentity{}, err
+	}
+	data, err := io.ReadAll(file)
+	return data, pathIdentity{info: info}, err
+}
+
+// loadFixtures reads and strictly parses one fixture document.
+func loadFixtures(path string) (*fixtureDoc, pathIdentity, error) {
+	data, identity, err := readInput(path)
+	if err != nil {
+		return nil, pathIdentity{}, fmt.Errorf("%w: read fixtures %s: %s", errInput, displayPath(path), scrub(err, path))
+	}
+	doc, err := parseFixtures(data, displayPath(path))
+	return doc, identity, err
 }
 
 func parseFixtures(data []byte, name string) (*fixtureDoc, error) {
@@ -198,13 +215,19 @@ func (m fixtureMutation) apply(s fixtureSession, msgs []ctxengine.Message) []ctx
 	return out
 }
 
-// loadTiers wraps routing.LoadTiers, classifying every failure as input error.
-func loadTiers(path string) ([]routing.TierConfig, error) {
-	tiers, _, err := routing.LoadTiers(path)
+// loadTiers reads and strictly parses routing tiers.
+func loadTiers(path string) ([]routing.TierConfig, pathIdentity, error) {
+	data, identity, err := readInput(path)
 	if err != nil {
-		return nil, fmt.Errorf("%w: tiers %s: %s", errInput, displayPath(path), scrub(err, path))
+		err = fmt.Errorf("read tiers %s: %w", path, err)
+	} else {
+		tiers, _, parseErr := routing.ParseTiers(data)
+		if parseErr == nil {
+			return tiers, identity, nil
+		}
+		err = parseErr
 	}
-	return tiers, nil
+	return nil, pathIdentity{}, fmt.Errorf("%w: tiers %s: %s", errInput, displayPath(path), scrub(err, path))
 }
 
 // scrub renders err with path replaced by its display form, so messages never

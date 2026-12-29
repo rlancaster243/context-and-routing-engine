@@ -1,8 +1,10 @@
 package routing
 
 import (
+	"encoding/json"
 	"fmt"
 	"maps"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -28,6 +30,16 @@ type OpenAIConfig struct {
 	PromptEstimators map[telemetry.Tier]PromptEstimator
 }
 
+// MarshalJSON encodes the config without exposing its API key.
+func (cfg OpenAIConfig) MarshalJSON() ([]byte, error) {
+	type config OpenAIConfig
+	cfg.APIKey = ""
+	return json.Marshal(struct {
+		config
+		APIKey string `json:",omitempty"`
+	}{config: config(cfg)})
+}
+
 // OpenAIProvider calls an OpenAI-compatible chat completions endpoint.
 type OpenAIProvider struct {
 	endpoint         string
@@ -38,17 +50,62 @@ type OpenAIProvider struct {
 	promptEstimators map[telemetry.Tier]PromptEstimator
 }
 
+const redactedAPIKey = "<REDACTED>"
+
+// Format prints a copy of the config with its API key redacted.
+func (cfg OpenAIConfig) Format(state fmt.State, verb rune) {
+	type printableConfig OpenAIConfig
+	cfg.APIKey = redactedAPIKey
+	formatOpenAI(state, verb, printableConfig(cfg), "routing.OpenAIConfig")
+}
+
+// Format prints a copy of the provider with its API key redacted.
+func (p OpenAIProvider) Format(state fmt.State, verb rune) {
+	type printableProvider OpenAIProvider
+	p.apiKey = redactedAPIKey
+	formatOpenAI(state, verb, printableProvider(p), "routing.OpenAIProvider")
+}
+
+func formatOpenAI(state fmt.State, verb rune, value any, typeName string) {
+	if verb == 's' {
+		fmt.Fprintf(state, fmt.FormatString(state, verb), fmt.Sprint(value))
+		return
+	}
+	format := fmt.FormatString(state, verb)
+	if verb == 'v' && state.Flag('#') {
+		formatted := fmt.Sprintf(format, value)
+		_, fields, _ := strings.Cut(formatted, "{")
+		fmt.Fprint(state, typeName, "{", fields)
+		return
+	}
+	fmt.Fprintf(state, format, value)
+}
+
 // NewOpenAIProvider validates cfg and constructs an OpenAIProvider.
 func NewOpenAIProvider(cfg OpenAIConfig) (*OpenAIProvider, error) {
 	u, err := url.Parse(cfg.BaseURL)
 	if err != nil ||
 		(u.Scheme != "http" && u.Scheme != "https") ||
-		u.Host == "" ||
+		u.Hostname() == "" ||
 		u.User != nil ||
 		u.RawQuery != "" ||
 		u.Fragment != "" ||
 		u.ForceQuery {
 		return nil, fmt.Errorf("invalid base URL: %w", ErrInvalidInput)
+	}
+	host := u.Hostname()
+	baseURL := cfg.BaseURL
+	if u.Scheme == "http" {
+		switch {
+		case strings.ToLower(host) == "localhost":
+			// The default proxy bypass checks for exactly "localhost".
+			if host != "localhost" {
+				u.Host = "localhost" + u.Host[len(host):]
+				baseURL = u.String()
+			}
+		case !net.ParseIP(host).IsLoopback():
+			return nil, fmt.Errorf("plain HTTP requires a loopback host: %w", ErrInvalidInput)
+		}
 	}
 	if len(cfg.Models) == 0 {
 		return nil, fmt.Errorf("at least one model is required: %w", ErrInvalidInput)
@@ -85,7 +142,7 @@ func NewOpenAIProvider(cfg OpenAIConfig) (*OpenAIProvider, error) {
 	}
 
 	return &OpenAIProvider{
-		endpoint:         strings.TrimRight(cfg.BaseURL, "/") + "/chat/completions",
+		endpoint:         strings.TrimRight(baseURL, "/") + "/chat/completions",
 		apiKey:           cfg.APIKey,
 		models:           models,
 		client:           &client,
