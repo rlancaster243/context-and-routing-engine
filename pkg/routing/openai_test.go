@@ -60,7 +60,7 @@ func TestOpenAIAdapterErrors(t *testing.T) {
 
 			p, err := NewOpenAIProvider(OpenAIConfig{
 				BaseURL: srv.URL,
-				APIKey:  "synthetic-test-key",
+				APIKey:  NewAPIKey("synthetic-test-key"),
 				Models:  driftModels(),
 			})
 			if err != nil {
@@ -107,7 +107,7 @@ func TestOpenAINoRedirect(t *testing.T) {
 
 	p, err := NewOpenAIProvider(OpenAIConfig{
 		BaseURL: srv.URL,
-		APIKey:  "synthetic-test-key",
+		APIKey:  NewAPIKey("synthetic-test-key"),
 		Models:  driftModels(),
 	})
 	if err != nil {
@@ -132,7 +132,7 @@ func TestOpenAICanceled(t *testing.T) {
 
 	p, err := NewOpenAIProvider(OpenAIConfig{
 		BaseURL: srv.URL,
-		APIKey:  "synthetic-test-key",
+		APIKey:  NewAPIKey("synthetic-test-key"),
 		Models:  driftModels(),
 	})
 	if err != nil {
@@ -180,7 +180,7 @@ func TestOpenAIInvalidConfig(t *testing.T) {
 	for _, baseURL := range []string{"ftp://example.com", "https://user:pass@example.com"} {
 		_, err := NewOpenAIProvider(OpenAIConfig{
 			BaseURL: baseURL,
-			APIKey:  "synthetic-test-key",
+			APIKey:  NewAPIKey("synthetic-test-key"),
 			Models:  driftModels(),
 		})
 		if !errors.Is(err, ErrInvalidInput) {
@@ -226,7 +226,7 @@ func TestOpenAIUsageValidation(t *testing.T) {
 
 func TestOpenAIKeyRedaction(t *testing.T) {
 	const key = "dummy-test-value"
-	cfg := OpenAIConfig{BaseURL: "https://example.com/v1", APIKey: key, Models: driftModels()}
+	cfg := OpenAIConfig{BaseURL: "https://example.com/v1", APIKey: NewAPIKey(key), Models: driftModels()}
 	provider, err := NewOpenAIProvider(cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -277,11 +277,11 @@ func TestOpenAIKeyRedaction(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"APIKey":"`+key+`","BaseURL":"https://example.com/v1"}`), &decoded); err != nil {
 		t.Fatal(err)
 	}
-	if decoded.APIKey != key || decoded.BaseURL != cfg.BaseURL {
+	if decoded.APIKey.value() != key || decoded.BaseURL != cfg.BaseURL {
 		t.Error("JSON did not decode the API key and base URL")
 	}
 
-	if cfg.APIKey != key || provider.apiKey != key {
+	if cfg.APIKey.value() != key || provider.apiKey.value() != key {
 		t.Error("formatting changed the stored API key")
 	}
 }

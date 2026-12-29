@@ -90,8 +90,8 @@ func (p *OpenAIProvider) Complete(ctx context.Context, tier telemetry.Tier, req 
 		return resp, fmt.Errorf("%w: build request failed", ErrProvider)
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
-	if p.apiKey != "" {
-		httpReq.Header.Set("Authorization", "Bearer "+p.apiKey)
+	if key := p.apiKey.value(); key != "" {
+		httpReq.Header.Set("Authorization", "Bearer "+key)
 	}
 
 	client := p.client
